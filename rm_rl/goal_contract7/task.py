@@ -3,8 +3,7 @@ import math
 import numpy as np
 from rm_rl.waypoint.protocol27 import value,FIELD_INDEX
 from rm_rl.continuous_scratch.boundary import localization
-from rm_rl.continuous_recovery.env import contains
-from rm_rl.specialist7.tasks import interior_goal
+from .spatial import contains, interior_goal
 
 BASE_DIM=334
 GOAL_FIELDS=('task_chase','task_recovery','phase_acquire','phase_transit','phase_hold','phase_complete','phase_failed',

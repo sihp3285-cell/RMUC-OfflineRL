@@ -1,9 +1,7 @@
 import math
 import numpy as np
 from rm_rl.goal_contract7.task import Task
-from rm_rl.continuous_recovery.env import contains
 from rm_rl.continuous_scratch.boundary import localization
-from rm_rl.specialist7.tasks import interior_goal
 
 
 class SupplyTask(Task):

@@ -1,7 +1,7 @@
 import numpy as np
 import torch
-from rm_rl.specialist7.policy import Controller as Base
-from rm_rl.goal_contract7.model import load
+from rm_rl.continuous_recovery.model import load as load_chase
+from rm_rl.goal_contract7.model import load as load_recovery
 from rm_rl.goal_contract7.task import Task
 from rm_rl.continuous_scratch.model import decode
 from rm_rl.continuous_scratch.boundary import localization
@@ -11,10 +11,16 @@ from .tasks import SupplyTask,ReturnTask
 from .boundary import Boundary
 
 
-class Controller(Base):
+class Controller:
     def __init__(self,c,return_enabled=False,route_enabled=False):
-        super().__init__(c,'candidate',recovery=c['current_recovery'])
-        self.models['recovery']=load(c['candidate_recovery'])[0]
+        self.c = c
+        self.models = {'chase': load_chase(c['chase'])[0],
+                       'recovery': load_recovery(c['candidate_recovery'])[0]}
+        self.h = {name: torch.zeros(1, model.hidden) for name, model in self.models.items()}
+        self.mode = 'chase'
+        self.previous_mode = None
+        self.switches = 0
+        self.since = 0.
         self.demand=ResourceDemand(**c.get('resource_demand',{}));self.return_enabled=return_enabled;self.route_enabled=route_enabled
         self.task=None;self.bridge=None;self.previous_driver=None;self.action_source='initial';self.events=[]
 
