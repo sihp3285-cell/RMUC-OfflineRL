@@ -13,6 +13,30 @@
 
 ---
 
+## 安装与首次运行
+
+项目包含离线数据分析、模型训练和仿真评测，各任务有独立入口。以下命令都在仓库根目录执行。
+
+只想检查已有回放时，使用 Python 3 标准库即可。本机示例文件未纳入 Git，其他工作区可替换为自己的同格式 JSON。
+
+```bash
+python3 skills/replay-audit/scripts/check.py viz/replays/aux_noair_demo.json
+```
+
+输出中的 `issues=0` 表示所有机器人的 x、y 数组长度均与声明帧数一致。详细步骤见[回放检查流程](skills/replay-audit/SKILL.md)。
+
+要运行项目回归，按 [requirements.txt](requirements.txt) 使用 Python 3.10 或 3.11。需要 GPU 时，先在虚拟环境中安装与驱动匹配的 PyTorch。
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
+python -m unittest discover -s tests -p 'test_protocol27.py'
+```
+
+最后一条命令应显示 `OK`。完整实验还需准备对应数据、运行时和权重，先核对下方入口依赖。接手开发请读[仓库约定](AGENTS.md)和根目录最新的 `HANDOVER_YYYY-MM-DD.md`。
+
 ## 当前保留的雷达决策模型
 
 当前唯一保留的训练权重是 **`rm_runs/radar27_cls_v1/best.pt`**，使用 315 维雷达输入、四个候选点和“确认 1 秒 / 最短保持 2 秒”的滞回逻辑。运行说明见 [保守滞回模型](rm_rl/waypoint/README.md)，蒸馏步骤见 [SOP](docs/RADAR_AGENT_DISTILL_SOP.md)。
