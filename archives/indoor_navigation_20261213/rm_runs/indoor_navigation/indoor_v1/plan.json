@@ -1,0 +1,44 @@
+{
+  "hashes": {
+    "train": "5a1a547dd95857f504c0f8ffe1a5811777817b06a9ddf0a8faf2f45618f9f694",
+    "dev": "84e2f1213385bcbdbf1eaad28e76bd1ddaab149f159a62409c65560d713c92bf",
+    "test": "ec6319112eee313e979613d9b52806e30b1d2ac45a48d64bf7140de6e1e07dd5"
+  },
+  "seeds": [
+    17,
+    43,
+    89
+  ],
+  "arms": [
+    "N0",
+    "N2",
+    "N1",
+    "N3"
+  ],
+  "epochs": 16,
+  "batch": 128,
+  "lr": 0.003,
+  "checkpoints": [
+    4,
+    8,
+    12,
+    16
+  ],
+  "primary": "N2 - N0, standard test, paired layout mean over 3 seeds",
+  "alpha": 0.05,
+  "power": 0.8,
+  "gate": {
+    "delta": 0.05,
+    "ci_low_positive": true,
+    "positive_seeds": 2,
+    "collision_increase": 0,
+    "p95_ms": 2
+  },
+  "budget": "2048 independent test maps fixed. Exploratory if power estimate needs more.",
+  "select": "dev standard: most successes, then least capped seconds, then earliest epoch",
+  "timing": "one CPU thread, batch 1, 100 warmups then 1000 forwards, P95",
+  "task": "1m grid, dt 1s, radius .5m, speed <=.05 m/s by 3 consecutive stays, limit 60s, blocked move counts collision",
+  "conditions": "standard delay 0..2 steps, 5% missing; shifted 2..5, 15% missing; fixed noise temperature .55",
+  "bootstrap": "20000 paired resamples by layout, percentile 95%",
+  "source": "b0d07aee870a07a8bacc899433b17a31e86116e724c6d2f9238606adbe1ef1d4"
+}

@@ -1,0 +1,11 @@
+{
+  "plan": "351ae850150434d458b7d17ebd55823f9c17070ac78b34c6c0ab57071f25d507",
+  "demo": "2351e993939341ed6475e77149fbf4650e1163e7f22710991d961db009430bbd",
+  "active": 58407,
+  "python": "3.10.20 (main, Mar 11 2026, 17:46:40) [GCC 14.3.0]",
+  "numpy": "2.2.6",
+  "torch": "2.5.1+cu121",
+  "platform": "Linux-6.17.0-35-generic-x86_64-with-glibc2.39",
+  "commit": "76ed0de043aa5f80bb999de5a77b5daded527384",
+  "device": "CPU"
+}

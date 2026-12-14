@@ -1,0 +1,187 @@
+{
+  "date": "2026-11-16",
+  "repository": "https://github.com/RM-Arena/Arena-RL",
+  "commit": "4c27296f4e628bb9356e9297fdedbb7082048a65",
+  "local_reference": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-rl-research-20261116",
+  "source_clean": true,
+  "sources": [
+    {
+      "path": "README.md",
+      "sha256": "17d3a04ab20e34ad60b24a46f6f8736ecb2c27a8ff18c683f8f052ba7243ea06",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/README.md"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "ea7c77887ca069290a1b5bff12ebdcf24c517e078b6c93109372a086f6fc3e30",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/LICENSE"
+    },
+    {
+      "path": "pyproject.toml",
+      "sha256": "baede0f29edaa8982d6273b2cc53791ce7bc5a5f96fe393a1675b291a208d8e8",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/pyproject.toml"
+    },
+    {
+      "path": "docs/zh/multi-robot.md",
+      "sha256": "0af1cc7ac5ab4eec6b3ee97f8ff70c6d43bdebddde46b718de9b5219433ea876",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/docs/zh/multi-robot.md"
+    },
+    {
+      "path": "docs/zh/serial305.md",
+      "sha256": "3e67928e3d23cc2c08c69b2f4323ab9051bbdede675b0e2c6f6c7f8194d758ce",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/docs/zh/serial305.md"
+    },
+    {
+      "path": "docs/zh/serial305-refinement-results.md",
+      "sha256": "731f118c2fb1f5074a1f47399bddaa6cf1456d85a0f4608a9979e83cc6af1205",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/docs/zh/serial305-refinement-results.md"
+    },
+    {
+      "path": "docs/zh/llm-tactics.md",
+      "sha256": "8b2acf4f5051efe2a5c78b981997bb37a4ffec23d892e33b829c52926cd44270",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/docs/zh/llm-tactics.md"
+    },
+    {
+      "path": "src/arena_rl/hierarchy.py",
+      "sha256": "efc59aaf008fede9f65b79b31f707650500c73c2a6e24c2e389c54f425e83463",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/src/arena_rl/hierarchy.py"
+    },
+    {
+      "path": "src/arena_rl/executor.py",
+      "sha256": "b4126a24c29e66d59ce00cefbb2f4b1789bd750fe348349e832732f05a7926c3",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/src/arena_rl/executor.py"
+    },
+    {
+      "path": "src/arena_rl/navigation.py",
+      "sha256": "d28db4cf500d15a83a0637873d1f0534faa181939c32da4b06a9360b75dfb2f4",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/src/arena_rl/navigation.py"
+    },
+    {
+      "path": "src/arena_rl/navigation_grid.py",
+      "sha256": "dd7badeacaf7efd691f50194cc6b16e104fe9099ddcedc91c8721eb98a190661",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/src/arena_rl/navigation_grid.py"
+    },
+    {
+      "path": "src/arena_rl/extended_skills.py",
+      "sha256": "dec5455d0c0947ce6007a1b0ec6d56cb4f738fcb92d5483841138209989c57ad",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/src/arena_rl/extended_skills.py"
+    },
+    {
+      "path": "src/arena_rl/mobility_skills.py",
+      "sha256": "acdbce7ed53cc7ecd8aecd853a0642aa7f7396e829c7c5c6e5ae0c3b30709663",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/src/arena_rl/mobility_skills.py"
+    },
+    {
+      "path": "src/arena_rl/team_commander.py",
+      "sha256": "63c0525350f95ea9a87282a6ecff7998d03c96d0e0cff383ff19140ca8c6747f",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/src/arena_rl/team_commander.py"
+    },
+    {
+      "path": "src/arena_rl/ground_encoding.py",
+      "sha256": "c1e4be78b4e79bde3695fc3968c2f4f87a3043b1f2b5930696283a0b0ec994c1",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/src/arena_rl/ground_encoding.py"
+    },
+    {
+      "path": "src/arena_rl/ground_learning.py",
+      "sha256": "ccbaf4f4d8125510d91f6deb78775de5e4b341ff20dbaebe83e3a30bfcbcbaaf",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/src/arena_rl/ground_learning.py"
+    },
+    {
+      "path": "src/arena_rl/ground_curricula.py",
+      "sha256": "9be73e13dbc0cb05c79c6374aab7df27f12af1cdc9a8aa1b7dbf572c8e77e169",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/src/arena_rl/ground_curricula.py"
+    },
+    {
+      "path": "src/arena_rl/tactical_runtime.py",
+      "sha256": "623bbba5f16ef90c3122c4b5970f50e55e52ad7bf7970c23925994099b564916",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/src/arena_rl/tactical_runtime.py"
+    },
+    {
+      "path": "src/arena_rl/refinement_curricula.py",
+      "sha256": "7f4613dfe09976a97e0d9034efc934da515ca1533f7ee1a0d04fb257d4302bf3",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/src/arena_rl/refinement_curricula.py"
+    },
+    {
+      "path": "evaluations/team-matches-2026-10-19/doctrine-expert/report.json",
+      "sha256": "bb4ec7cff104fbe0622aee7b7d312cec36fa3ae096664a51e814ad216c8719a2",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/evaluations/team-matches-2026-10-19/doctrine-expert/report.json"
+    },
+    {
+      "path": "evaluations/team-matches-2026-10-19/doctrine-rl/report.json",
+      "sha256": "3e2bfa79e8e1faa1d3f2405d0e399b1f5af0e029f5faffb8341b0d2cde8679b5",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/evaluations/team-matches-2026-10-19/doctrine-rl/report.json"
+    },
+    {
+      "path": "evaluations/team-matches-2026-10-19/llm-rl/report.json",
+      "sha256": "86e237017189504aa09b0973fe0492b727c2cfb456bb113cd8a37bc1ecd14a0b",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/evaluations/team-matches-2026-10-19/llm-rl/report.json"
+    },
+    {
+      "path": "evaluations/serial305-refinement-2026-10-18/navigation-reference.json",
+      "sha256": "c23635bbdb4987d6a862cda3a8ee4091e2e1064f24cf41ca8bad9613714ce081",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/evaluations/serial305-refinement-2026-10-18/navigation-reference.json"
+    },
+    {
+      "path": "evaluations/serial305-refinement-2026-10-18/navigation-expanded.json",
+      "sha256": "b530a1c4f82ee5ec471cdbef7148859e0ba6f8da72734d1fa61a8dc50aa3559b",
+      "url": "https://github.com/RM-Arena/Arena-RL/blob/4c27296f4e628bb9356e9297fdedbb7082048a65/evaluations/serial305-refinement-2026-10-18/navigation-expanded.json"
+    }
+  ],
+  "team_report_checks": {
+    "doctrine-expert": {
+      "matches": 3,
+      "wins": {
+        "red": 2,
+        "blue": 1
+      },
+      "time_s": [
+        420.0,
+        420.0,
+        420.0
+      ]
+    },
+    "doctrine-rl": {
+      "matches": 3,
+      "wins": {
+        "red": 2,
+        "blue": 1
+      },
+      "time_s": [
+        420.0,
+        420.0,
+        420.0
+      ]
+    },
+    "llm-rl": {
+      "matches": 2,
+      "wins": {
+        "blue": 1,
+        "red": 1
+      },
+      "time_s": [
+        420.0,
+        420.0
+      ]
+    }
+  },
+  "serial305_navigation_checks": {
+    "navigation-reference.json": {
+      "episodes": 32,
+      "successes": 32,
+      "failure_reasons": {}
+    },
+    "navigation-expanded.json": {
+      "episodes": 64,
+      "successes": 55,
+      "failure_reasons": {
+        "timeout": 8,
+        "recovery_timeout": 1
+      }
+    }
+  },
+  "third_party_code_executed": false,
+  "third_party_tests_or_benchmarks_rerun": false,
+  "checkpoints_downloaded": false,
+  "existing150_frozen_dependencies_unchanged": true,
+  "new_training_steps": 0,
+  "new_matches": 0
+}

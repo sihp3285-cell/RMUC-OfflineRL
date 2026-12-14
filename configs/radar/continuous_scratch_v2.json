@@ -1,0 +1,74 @@
+{
+  "schema": "radar27-continuous-scratch-v2",
+  "output": "rm_runs/radar27_continuous_scratch_v2",
+  "app": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-0.8.0-beta.2/app",
+  "executor": "/home/delphine/rm/arena_strategy_backup/strategy3_baseline.py",
+  "lineup": {
+    "1": 2711,
+    "3": 2731,
+    "4": 2732,
+    "6": 2761,
+    "7": 2772
+  },
+  "sensor": {
+    "latency_s": 0.13,
+    "loss": 0.01,
+    "position_noise_m": 0,
+    "sentry_relay": true,
+    "ally_relay": true,
+    "enemy_feed": true,
+    "fast_ttl_s": 0.6,
+    "slow_ttl_s": 2.0
+  },
+  "hysteresis": {
+    "deadband": 0.25,
+    "confirm_s": 0.0,
+    "min_hold_s": 0.5,
+    "cluster_radius": 1.0
+  },
+  "decision_ticks": 20,
+  "horizon_s": 60,
+  "workers": 8,
+  "torch_threads": 2,
+  "hidden": 128,
+  "seed": 914,
+  "train_seed_start": 510000,
+  "validation_seed_start": 610000,
+  "total_steps": 131072,
+  "rollout": 128,
+  "sequence": 32,
+  "ppo_epochs": 4,
+  "learning_rate": 0.0003,
+  "clip": 0.2,
+  "entropy_coefficient": 0.003,
+  "gamma": 0.99,
+  "gae_lambda": 0.97,
+  "validate_every": 8192,
+  "validation_matches": 8,
+  "initialization": {
+    "weights": "random",
+    "teacher_checkpoint": null,
+    "demonstration_dataset": null,
+    "anchor_initialization": false
+  },
+  "curriculum": [
+    "approach",
+    "track",
+    "combat"
+  ],
+  "notes": [
+    "Spatial skill curriculum, not a full-match deployment qualification.",
+    "No old policy weights, labels, fixed waypoint centres, or task gates.",
+    "All 334 actor inputs come from radar protocol observations and local command history; derived enemy-relative geometry adds no sensor information.",
+    "Only the active exercise enemy is detected; all inactive robots remain idle with zero starting ammunition.",
+    "Exercise rewards use actual relative movement and target-specific damage; no coordinate-label loss.",
+    "Static map footprint checks do not certify arbitrary terrain traversal.",
+    "Actor chooses 1 Hz goals in this first curriculum; navigation is 10 Hz; publishing current coordinates at 5 Hz is a separate deployment loop.",
+    "Time-limit transitions bootstrap value estimates; completed optimizer updates can be resumed but unfinished worlds reset.",
+    "Small validation batches control curriculum progression; the cancelled v1 match evaluation is not resumed.",
+    "First spatial curriculum uses a moving 2772 sentry as the exercise opponent; infantry and mixed opponents are deferred until locomotion feasibility is checked."
+  ],
+  "target_slots": [
+    7
+  ]
+}

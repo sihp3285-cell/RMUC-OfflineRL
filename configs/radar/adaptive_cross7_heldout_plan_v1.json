@@ -1,0 +1,115 @@
+{
+  "created_for": "2026-11-17 user-authorized two-stage campaign",
+  "heldout": true,
+  "used_for_selection": false,
+  "conditions": [
+    {
+      "opponent": "opus_guard",
+      "seed": 21171000,
+      "side": "red"
+    },
+    {
+      "opponent": "opus_guard",
+      "seed": 21171000,
+      "side": "blue"
+    },
+    {
+      "opponent": "opus_guard",
+      "seed": 21171101,
+      "side": "red"
+    },
+    {
+      "opponent": "opus_guard",
+      "seed": 21171101,
+      "side": "blue"
+    },
+    {
+      "opponent": "opus_assault",
+      "seed": 21172000,
+      "side": "red"
+    },
+    {
+      "opponent": "opus_assault",
+      "seed": 21172000,
+      "side": "blue"
+    },
+    {
+      "opponent": "opus_assault",
+      "seed": 21172101,
+      "side": "red"
+    },
+    {
+      "opponent": "opus_assault",
+      "seed": 21172101,
+      "side": "blue"
+    },
+    {
+      "opponent": "trident",
+      "seed": 21173000,
+      "side": "red"
+    },
+    {
+      "opponent": "trident",
+      "seed": 21173000,
+      "side": "blue"
+    },
+    {
+      "opponent": "trident",
+      "seed": 21173101,
+      "side": "red"
+    },
+    {
+      "opponent": "trident",
+      "seed": 21173101,
+      "side": "blue"
+    },
+    {
+      "opponent": "gemini38_2027_hunter",
+      "seed": 21174000,
+      "side": "red"
+    },
+    {
+      "opponent": "gemini38_2027_hunter",
+      "seed": 21174000,
+      "side": "blue"
+    },
+    {
+      "opponent": "gemini38_2027_hunter",
+      "seed": 21174101,
+      "side": "red"
+    },
+    {
+      "opponent": "gemini38_2027_hunter",
+      "seed": 21174101,
+      "side": "blue"
+    },
+    {
+      "opponent": "step5_2027_echo",
+      "seed": 21175000,
+      "side": "red"
+    },
+    {
+      "opponent": "step5_2027_echo",
+      "seed": 21175000,
+      "side": "blue"
+    },
+    {
+      "opponent": "step5_2027_echo",
+      "seed": 21175101,
+      "side": "red"
+    },
+    {
+      "opponent": "step5_2027_echo",
+      "seed": 21175101,
+      "side": "blue"
+    }
+  ],
+  "systems": [
+    "new_recovery",
+    "resources_return",
+    "cross"
+  ],
+  "maximum_new_final_games": 60,
+  "rules": "all ground7m,no aircraft,matched teammates",
+  "automatic_promotion": false
+}

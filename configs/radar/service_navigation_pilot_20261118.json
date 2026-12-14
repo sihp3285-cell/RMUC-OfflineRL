@@ -1,0 +1,18 @@
+{
+  "schema": "unarmed-service-navigation-pilot-v1",
+  "dwell_s": 3,
+  "arrival_radius_m": 0.30,
+  "timeout_s": 50,
+  "stall_timeout_s": 15,
+  "layouts": [
+    {"id": "near", "seed": 36118001, "start": [2.1, 10.4], "exit": [2.1, 10.4], "required": true},
+    {"id": "upper", "seed": 36118002, "start": [4.3, 13.6], "exit": [4.3, 13.6], "required": true},
+    {"id": "far", "seed": 36118003, "start": [6.9, 9.5], "exit": [6.9, 9.5], "required": true},
+    {"id": "hunter_position_probe", "seed": 36118004, "start": [6.87, 12.29], "exit": [4.3, 13.6], "required": false}
+  ],
+  "reserved_seed_ranges": {
+    "demonstrations": [36118100, 36118199],
+    "development": [36118200, 36118299],
+    "heldout": [36118300, 36118399]
+  }
+}

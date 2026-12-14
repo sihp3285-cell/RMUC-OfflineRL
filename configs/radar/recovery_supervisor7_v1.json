@@ -1,0 +1,171 @@
+{
+  "app": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-specialist7-v1/app",
+  "baseline": "/home/delphine/rm/arena_strategy_backup/strategy3_baseline.py",
+  "lineup": {
+    "1": 2711,
+    "3": 2731,
+    "4": 2732,
+    "6": 2761,
+    "7": 2772
+  },
+  "sensor": {
+    "latency_s": 0.13,
+    "loss": 0.01,
+    "position_noise_m": 0,
+    "sentry_relay": true,
+    "ally_relay": true,
+    "enemy_feed": true,
+    "fast_ttl_s": 0.6,
+    "slow_ttl_s": 2.0
+  },
+  "opponents": {
+    "opus_guard": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/claude_opus55_xhigh_2027_adaptive_2772_guard/strategy.py",
+    "opus_assault": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/claude_opus55_xhigh_2027_adaptive_2772_assault/strategy.py",
+    "trident": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-0.8.0-beta.2/app/examples/gpt61_sol_max_2027/strategy.py",
+    "gemini38_2027_hunter": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/gemini38_2027_hunter/strategy.py",
+    "step5_2027_echo": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/step5_2027_echo/strategy.py"
+  },
+  "source": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_continuous_scratch_v2/last.pt",
+  "v3": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_multiteacher_v3_recovery_v2/model/best.pt",
+  "local_search_rad_s": 1.5,
+  "boundary": {
+    "max_projection_m": 1.5,
+    "arrival_clearance_m": 0.1
+  },
+  "hysteresis": {
+    "deadband": 0.25,
+    "confirm_s": 0.0,
+    "min_hold_s": 0.5,
+    "cluster_radius": 1.0
+  },
+  "decision_ticks": 20,
+  "hidden": 128,
+  "rollout": 128,
+  "sequence": 64,
+  "burn_in": 16,
+  "ppo_epochs": 3,
+  "learning_rate": 3e-05,
+  "entropy_coefficient": 0.0005,
+  "legality_coefficient": 0.02,
+  "clip": 0.15,
+  "target_kl": 0.02,
+  "gamma": 0.997,
+  "gae_lambda": 0.97,
+  "torch_threads": 1,
+  "schema": "radar27-recovery-supervisor7-v1",
+  "output": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_recovery_supervisor7_v1",
+  "executor": "/home/delphine/rm/arena_strategy_backup/strategy3_baseline.py",
+  "workers": 4,
+  "eval_workers": 6,
+  "horizon_s": 60,
+  "recovery_horizon_s": 120,
+  "continuous_target_path": true,
+  "weapon_reach_m": 7.0,
+  "target_slots": [
+    7
+  ],
+  "filter_inactive_targets": true,
+  "startup_wait_s": 3.0,
+  "combat_range_requires_hit": true,
+  "train_seed_start": 13600000,
+  "dev_seed_start": 14600000,
+  "test_seed_start": 15600000,
+  "validate_every": 8192,
+  "patience": 2,
+  "min_improvement": 0.01,
+  "recovery_latch": {
+    "enter": 0.4,
+    "leave": 0.8,
+    "minimum_s": 6.0,
+    "confirm_s": 2.0
+  },
+  "gates": {
+    "near_recovery": 0.9,
+    "far_recovery": 0.8,
+    "pressure_recovery": 0.7,
+    "rejoin": 0.7,
+    "chase_damage_ratio": 0.95,
+    "max_unresolved": 0.1,
+    "defense_enemy_control_ratio": 0.8
+  },
+  "source_sha256": "26235e59d2063ad811fc02b285bbb08c80d822be61a946b345a829d38f5a52fa",
+  "notes": [
+    "Frozen chase and selected8192 recovery; no neural training.",
+    "Three nested supervision variants over identical six historical development conditions.",
+    "Baseline6 imported with frozen-input and trace verification, not recounted as fresh games."
+  ],
+  "chase": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_recovery7_skills_v1/chase/best.pt",
+  "old_recovery": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_recovery7_skills_v1/selected_diagnostic.pt",
+  "training_opponents": [
+    "opus_guard",
+    "opus_assault",
+    "trident"
+  ],
+  "chase_sha256": "09b530f517955932996d2aa9c635b2cee6c36fec18060887dd9055e295b81004",
+  "execution": "goal_contract",
+  "reverse_confirmation_s": 1.0,
+  "demo_trajectories": 256,
+  "demo_max_attempts": 384,
+  "bc_epochs": 25,
+  "bc_batch_episodes": 8,
+  "bc_learning_rate": 0.0003,
+  "bc_logstd": -2.4,
+  "ppo_steps": 65536,
+  "imitation_coefficient": 0.2,
+  "bc_gate": 0.9,
+  "full_match_budget": 18,
+  "execution_short_episodes": 24,
+  "preflight_receipt": null,
+  "device": "cpu",
+  "require_cuda": false,
+  "candidate_execution": true,
+  "current_recovery": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_recovery_bootstrap_v1/ppo/step-6144.pt",
+  "candidate_recovery": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_goal_contract7_near_ppo_resume3/recovery/ppo/step-8192.pt",
+  "inference_device": "cpu",
+  "purpose": "Frozen inference and native full games; no training",
+  "systems": [
+    "resources",
+    "resources_return",
+    "all_fixes"
+  ],
+  "conditions": [
+    {
+      "opponent": "opus_assault",
+      "seed": 11651010,
+      "side": "red"
+    },
+    {
+      "opponent": "opus_assault",
+      "seed": 11651010,
+      "side": "blue"
+    },
+    {
+      "opponent": "gemini38_2027_hunter",
+      "seed": 11653030,
+      "side": "red"
+    },
+    {
+      "opponent": "gemini38_2027_hunter",
+      "seed": 11653030,
+      "side": "blue"
+    },
+    {
+      "opponent": "trident",
+      "seed": 11652020,
+      "side": "red"
+    },
+    {
+      "opponent": "trident",
+      "seed": 11652020,
+      "side": "blue"
+    }
+  ],
+  "baseline_run": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_near_recovery_full_pilot_v1",
+  "resource_demand": {
+    "hp_enter": 0.4,
+    "hp_leave": 0.8,
+    "ammo_enter": 0,
+    "ammo_leave": 100,
+    "confirm_s": 2
+  }
+}

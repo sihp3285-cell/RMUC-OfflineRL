@@ -1,0 +1,114 @@
+{
+  "app": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-0.8.0-beta.2/app",
+  "baseline": "/home/delphine/rm/arena_strategy_backup/strategy3_baseline.py",
+  "lineup": {
+    "1": 2711,
+    "3": 2731,
+    "4": 2732,
+    "6": 2761,
+    "7": 2772
+  },
+  "sensor": {
+    "latency_s": 0.13,
+    "loss": 0.01,
+    "position_noise_m": 0,
+    "sentry_relay": true,
+    "ally_relay": true,
+    "enemy_feed": true,
+    "fast_ttl_s": 0.6,
+    "slow_ttl_s": 2.0
+  },
+  "opponents": {
+    "opus_guard": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/claude_opus55_xhigh_2027_adaptive_2772_guard/strategy.py",
+    "opus_assault": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/claude_opus55_xhigh_2027_adaptive_2772_assault/strategy.py",
+    "trident": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-0.8.0-beta.2/app/examples/gpt61_sol_max_2027/strategy.py",
+    "gemini38_2027_hunter": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/gemini38_2027_hunter/strategy.py",
+    "step5_2027_echo": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/step5_2027_echo/strategy.py"
+  },
+  "output": "rm_runs/radar27_continuous_integrated_v1",
+  "workers": 16,
+  "hysteresis": {
+    "deadband": 0.25,
+    "confirm_s": 0.0,
+    "min_hold_s": 0.5,
+    "cluster_radius": 1.0
+  },
+  "boundary": {
+    "max_projection_m": 1.5
+  },
+  "local_search_rad_s": 1.5,
+  "schema": "radar27-continuous-integrated-v1",
+  "source": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_continuous_scratch_v2/last.pt",
+  "v3": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_multiteacher_v3_recovery_v2/model/best.pt",
+  "training_opponents": [
+    "opus_guard",
+    "opus_assault",
+    "trident"
+  ],
+  "decision_ticks": 20,
+  "gamma": 0.997,
+  "gae_lambda": 0.97,
+  "rollout": 128,
+  "sequence": 64,
+  "burn_in": 16,
+  "ppo_epochs": 3,
+  "learning_rate": 5e-05,
+  "entropy_coefficient": 0.002,
+  "legality_coefficient": 0.02,
+  "clip": 0.15,
+  "target_kl": 0.02,
+  "hidden": 128,
+  "torch_threads": 2,
+  "train_seed_start": 1100000,
+  "dev_seed_start": 1200000,
+  "test_seed_start": 1300000,
+  "validate_every": 16384,
+  "full_validate_every": 32768,
+  "patience": 3,
+  "phases": [
+    {
+      "name": "skills_a",
+      "phase": "skills",
+      "seed": 20261110,
+      "steps": 32768
+    },
+    {
+      "name": "skills_b",
+      "phase": "skills",
+      "seed": 20261111,
+      "steps": 32768
+    },
+    {
+      "name": "mixed",
+      "phase": "mixed",
+      "seed": 20261112,
+      "steps": 65536
+    },
+    {
+      "name": "full",
+      "phase": "full",
+      "seed": 20261113,
+      "steps": 65536
+    }
+  ],
+  "source_sha256": "26235e59d2063ad811fc02b285bbb08c80d822be61a946b345a829d38f5a52fa",
+  "selection": {
+    "max_effective_invalid": 0.0,
+    "unresolved_allowance": 0.02,
+    "min_combat_ratio": 0.8,
+    "patience_min_steps": 32768,
+    "min_improvement": 0.01,
+    "weights": {
+      "enemy_control": 2.0,
+      "recovery": 0.7,
+      "combat_logratio": 0.15,
+      "deaths_per_min": -0.1,
+      "unresolved": -0.1
+    }
+  },
+  "efficiency": {
+    "benchmark": "preflight/throughput.json",
+    "selected_workers": 16,
+    "reason": "Measured highest steady throughput: 22.44 decisions/s; 12 workers 21.12, 8 workers 14.74. Training workers are released during validation to bound RAM."
+  }
+}

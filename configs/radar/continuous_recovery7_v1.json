@@ -1,0 +1,121 @@
+{
+  "app": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-0.8.0-beta.2/app",
+  "baseline": "/home/delphine/rm/arena_strategy_backup/strategy3_baseline.py",
+  "lineup": {
+    "1": 2711,
+    "3": 2731,
+    "4": 2732,
+    "6": 2761,
+    "7": 2772
+  },
+  "sensor": {
+    "latency_s": 0.13,
+    "loss": 0.01,
+    "position_noise_m": 0,
+    "sentry_relay": true,
+    "ally_relay": true,
+    "enemy_feed": true,
+    "fast_ttl_s": 0.6,
+    "slow_ttl_s": 2.0
+  },
+  "opponents": {
+    "opus_guard": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/claude_opus55_xhigh_2027_adaptive_2772_guard/strategy.py",
+    "opus_assault": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/claude_opus55_xhigh_2027_adaptive_2772_assault/strategy.py",
+    "trident": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-0.8.0-beta.2/app/examples/gpt61_sol_max_2027/strategy.py",
+    "gemini38_2027_hunter": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/gemini38_2027_hunter/strategy.py",
+    "step5_2027_echo": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/step5_2027_echo/strategy.py"
+  },
+  "source": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_continuous_scratch_v2/last.pt",
+  "v3": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_multiteacher_v3_recovery_v2/model/best.pt",
+  "local_search_rad_s": 1.5,
+  "boundary": {
+    "max_projection_m": 1.5
+  },
+  "hysteresis": {
+    "deadband": 0.25,
+    "confirm_s": 0.0,
+    "min_hold_s": 0.5,
+    "cluster_radius": 1.0
+  },
+  "decision_ticks": 20,
+  "hidden": 128,
+  "rollout": 128,
+  "sequence": 64,
+  "burn_in": 16,
+  "ppo_epochs": 3,
+  "learning_rate": 5e-05,
+  "entropy_coefficient": 0.002,
+  "legality_coefficient": 0.02,
+  "clip": 0.15,
+  "target_kl": 0.02,
+  "gamma": 0.997,
+  "gae_lambda": 0.97,
+  "torch_threads": 2,
+  "schema": "radar27-recovery7-v1",
+  "output": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_recovery7_skills_v1",
+  "executor": "/home/delphine/rm/arena_strategy_backup/strategy3_baseline.py",
+  "workers": 16,
+  "eval_workers": 12,
+  "horizon_s": 60,
+  "recovery_horizon_s": 120,
+  "continuous_target_path": true,
+  "weapon_reach_m": 7.0,
+  "target_slots": [
+    7
+  ],
+  "filter_inactive_targets": true,
+  "startup_wait_s": 3.0,
+  "combat_range_requires_hit": true,
+  "train_seed_start": 2400000,
+  "dev_seed_start": 3400000,
+  "test_seed_start": 4400000,
+  "validate_every": 8192,
+  "patience": 2,
+  "min_improvement": 0.01,
+  "recovery_latch": {
+    "enter": 0.4,
+    "leave": 0.8,
+    "minimum_s": 6.0,
+    "confirm_s": 2.0
+  },
+  "gates": {
+    "max_unresolved": 0.1,
+    "near_recovery": 0.9,
+    "far_recovery": 0.9,
+    "far_rejoin": 0.7,
+    "pressure_recovery": 0.7,
+    "pressure_rejoin": 0.7
+  },
+  "branches": [
+    {
+      "name": "chase",
+      "kind": "chase",
+      "seed": 20261112,
+      "offset": 0,
+      "steps": 16384
+    },
+    {
+      "name": "recovery_a",
+      "kind": "recovery",
+      "seed": 20261113,
+      "offset": 100000,
+      "steps": 24576
+    },
+    {
+      "name": "recovery_b",
+      "kind": "recovery",
+      "seed": 20261114,
+      "offset": 200000,
+      "steps": 24576
+    }
+  ],
+  "source_sha256": "26235e59d2063ad811fc02b285bbb08c80d822be61a946b345a829d38f5a52fa",
+  "notes": [
+    "Total sampling cap 65536 across ALL three independent branches, never 65536 per model.",
+    "Chase allocation follows 24 new frozen-original diagnostics and 7 received-coordinate positive controls.",
+    "Every branch starts independently from the frozen original; recovery does not inherit chase fine-tuning.",
+    "Recovery-latch thresholds and mode selection are explicit protocol-only rules, not learned tactical arbitration.",
+    "No automatic integration into full-match training, no checkpoint replacement or deployment.",
+    "Aircraft excluded for both exercise robots; all ground/structure target-centre firing gates capped at seven metres."
+  ]
+}

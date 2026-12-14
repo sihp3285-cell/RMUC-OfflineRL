@@ -1,0 +1,203 @@
+<div id="sentry-four-model-replay-v1">
+  <style>
+    #sentry-four-model-replay-v1 {display:flex;flex-direction:column;gap:calc(var(--font-size-base)*.75);color:var(--foreground)}
+    #sentry-four-model-replay-v1 .replay-heading {padding-inline-end:calc(var(--font-size-base)*6.5)}
+    #sentry-four-model-replay-v1 .replay-panels {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--font-size-base)*1.1)}
+    #sentry-four-model-replay-v1 .replay-panel {min-width:0;display:flex;flex-direction:column;gap:calc(var(--font-size-base)*.25)}
+    #sentry-four-model-replay-v1 .replay-map {display:block;width:100%;font:inherit;overflow:visible}
+    #sentry-four-model-replay-v1 .replay-clock {display:flex;justify-content:space-between;gap:calc(var(--font-size-base)*.5);flex-wrap:wrap}
+    #sentry-four-model-replay-v1 .replay-playback {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:calc(var(--font-size-base)*.75)}
+    #sentry-four-model-replay-v1 .replay-current {overflow-wrap:anywhere}
+    #sentry-four-model-replay-v1 .replay-legend {display:flex;flex-wrap:wrap;gap:calc(var(--font-size-base)*.75)}
+    #sentry-four-model-replay-v1 .replay-legend .chase {color:var(--viz-series-1)}
+    #sentry-four-model-replay-v1 .replay-legend .supply {color:var(--viz-series-2)}
+    #sentry-four-model-replay-v1 .replay-legend .return {color:var(--viz-series-3)}
+    #sentry-four-model-replay-v1 .replay-legend .enemy {color:var(--viz-series-4)}
+    @media(max-width:640px) {#sentry-four-model-replay-v1 .replay-panels {grid-template-columns:minmax(0,1fr)}}
+  </style>
+  <div class="replay-heading">
+    <h2>四组哨兵 · 同步轨迹回放</h2>
+    <div class="text-small text-muted">本轮六场对照 · 全场28×15米 · 己方统一在左 · 1Hz存档</div>
+  </div>
+  <div class="viz-controls">
+    <label class="form-label" for="four-replay-scene">场次
+      <select class="form-select" id="four-replay-scene"></select>
+    </label>
+    <label class="form-label" for="four-replay-speed">播放速度
+      <select class="form-select" id="four-replay-speed">
+        <option value="4">4倍速</option><option value="8" selected>8倍速</option><option value="16">16倍速</option><option value="32">32倍速</option>
+      </select>
+    </label>
+  </div>
+  <div>
+    <div class="replay-clock">
+      <label class="form-label" for="four-replay-time">比赛时刻</label>
+      <span class="tabular-nums" id="four-replay-clock"></span>
+    </div>
+    <div class="replay-playback">
+      <button class="btn btn-primary" id="four-replay-play" type="button" aria-pressed="false">播放</button>
+      <input class="form-range" id="four-replay-time" type="range" min="1.3" max="420" step="0.1" value="1.3">
+    </div>
+  </div>
+  <div class="replay-legend text-small">
+    <span><span class="chase">●</span> 追击／原任务</span>
+    <span><span class="supply">▲</span> 恢复／补弹</span>
+    <span><span class="return">◆</span> 回位</span>
+    <span><span class="enemy">◇</span> 敌方1/3/4/7号，近10秒尾迹</span>
+    <span>× 阵亡</span>
+  </div>
+  <div class="replay-panels" id="four-replay-panels"></div>
+  <div class="text-small text-muted">实线为已走过的采样轨迹，阵亡／复活处断开；敌方来自赛后审计。V3未统一标注恢复阶段。</div>
+  <span class="sr-only" id="four-replay-announcement" aria-live="polite"></span>
+  <script id="four-replay-meta" type="application/json">__REPLAY_METADATA__</script>
+  <script id="four-replay-binary" type="application/octet-stream">__REPLAY_BINARY__</script>
+  <script>
+    (() => {
+      'use strict';
+      const root=document.getElementById('sentry-four-model-replay-v1');
+      const meta=JSON.parse(root.querySelector('#four-replay-meta').textContent);
+      const bytes=Uint8Array.from(atob(root.querySelector('#four-replay-binary').textContent.trim()),c=>c.charCodeAt(0));
+      const data=new DataView(bytes.buffer);const STRIDE=19;
+      const sceneSelect=root.querySelector('#four-replay-scene'),speedSelect=root.querySelector('#four-replay-speed');
+      const slider=root.querySelector('#four-replay-time'),clock=root.querySelector('#four-replay-clock'),play=root.querySelector('#four-replay-play');
+      const panelHost=root.querySelector('#four-replay-panels'),announcement=root.querySelector('#four-replay-announcement');
+      const ns='http://www.w3.org/2000/svg';
+      const colors=['var(--viz-series-1)','var(--viz-series-2)','var(--viz-series-2)','var(--viz-series-2)','var(--viz-series-3)','var(--viz-series-1)','var(--muted-foreground)'];
+      const phaseNames=['追击','恢复','补弹','完成确认','回位','原任务逻辑','阵亡'];
+      const panels=[];let scene=meta.scenes.find(s=>s.id===meta.defaultScene)||meta.scenes[0];
+      let time=1.3,speed=8,playing=false,raf=0,lastWall=0,lastIndex=-1,lastSavedTime=0,lastStateKey='';
+      function el(tag,attrs,parent,text) {
+        const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs||{}))n.setAttribute(k,String(v));
+        if(text!==undefined)n.textContent=text;if(parent)parent.appendChild(n);return n;
+      }
+      function value(g,i,c){return data.getUint16((g.offset+i*STRIDE+c)*2,true);}
+      function frame(g,i){
+        const flags=value(g,i,6);
+        return {time:value(g,i,0)/10,x:value(g,i,1)/100,y:value(g,i,2)/100,hp:value(g,i,3),ammo:value(g,i,4),damage:value(g,i,5),
+          alive:!!(flags&1),phase:(flags>>1)&7,control:(flags>>4)&3,controlKind:(flags>>6)&3};
+      }
+      function enemy(g,i,j){const c=7+j*3,h=value(g,i,c+2);return {x:value(g,i,c)/100,y:value(g,i,c+1)/100,hp:h&1023,alive:!!(h&1024)};}
+      function indexAt(g,t){let lo=0,hi=g.n;while(lo<hi){const mid=(lo+hi)>>1;if(value(g,mid,0)/10<=t+1e-7)lo=mid+1;else hi=mid;}return Math.max(0,lo-1);}
+      function controlText(p){const who=['中立','己方控制','敌方控制'][p.control]||'未知';return who+(p.control?(['','·临时','·完全'][p.controlKind]||''):'');}
+      function announce(){announcement.textContent=scene.label+'，'+time.toFixed(1)+'秒';}
+      function state(){
+        return {modelContent:{replayId:meta.id,sceneId:scene.id,scene:scene.label,time_s:Number(time.toFixed(1)),
+          systems:panels.map(p=>{const g=scene.games[p.model.key],i=indexAt(g,time),f=frame(g,i);return {system:p.model.label,sample_time_s:f.time,position:[f.x,f.y],hp:f.hp,ammo:f.ammo,damage:f.damage,phase:phaseNames[f.phase],outpost:controlText(f),
+            enemies:meta.enemySlots.map((slot,j)=>({slot,...enemy(g,i,j)}))};})},privateContent:{speed}};
+      }
+      function stateKey(raw){const s=raw?.modelContent||raw,ui=raw?.privateContent||{};return JSON.stringify([s?.replayId,s?.sceneId,s?.time_s,Number(ui.speed)||8]);}
+      function remember(){const snapshot=state();lastStateKey=stateKey(snapshot);if(window.openai?.setWidgetState)window.openai.setWidgetState(snapshot).catch(()=>{});}
+      function stop(save=false){playing=false;cancelAnimationFrame(raf);lastWall=0;play.textContent='播放';play.setAttribute('aria-pressed','false');if(save)remember();}
+      function geometry(panel,width){
+        panel.width=width;const left=31,right=12,top=20,bottom=30,pw=width-left-right,ph=pw*15/28,height=top+ph+bottom;
+        panel.px=x=>left+x/28*pw;panel.py=y=>top+(15-y)/15*ph;const px=panel.px,py=panel.py;
+        const svg=panel.svg;svg.replaceChildren();svg.setAttribute('viewBox',`0 0 ${width} ${height}`);svg.setAttribute('height',height);
+        const defs=el('defs',{},svg),clip=el('clipPath',{id:panel.clipId},defs);el('rect',{x:left,y:top,width:pw,height:ph},clip);
+        const background=el('g',{'clip-path':`url(#${panel.clipId})`},svg);
+        for(const z of meta.geometry.zones)el('polygon',{points:z.polygon.map(p=>`${px(p[0])},${py(p[1])}`).join(' '),fill:z.own?'var(--viz-series-1)':'var(--viz-series-4)',opacity:.07},background);
+        for(const poly of meta.geometry.obstacles)el('polygon',{points:poly.map(p=>`${px(p[0])},${py(p[1])}`).join(' '),fill:'var(--muted)',stroke:'var(--border)','stroke-width':.7},background);
+        for(const x of [0,7,14,21,28]){
+          el('line',{x1:px(x),x2:px(x),y1:py(0),y2:py(15),stroke:'var(--border)','stroke-width':x===14?1:.6,'stroke-dasharray':x===14?'4 3':'none',opacity:.65},svg);
+          el('text',{x:px(x),y:py(0)+17,'text-anchor':'middle',fill:'var(--muted-foreground)',class:'text-small'},svg,x);
+        }
+        for(const y of [0,5,10,15]){
+          el('line',{x1:px(0),x2:px(28),y1:py(y),y2:py(y),stroke:'var(--border)','stroke-width':.6,opacity:.65},svg);
+          el('text',{x:left-7,y:py(y)+4,'text-anchor':'end',fill:'var(--muted-foreground)',class:'text-small'},svg,y);
+        }
+        el('text',{x:px(14),y:height-2,'text-anchor':'middle',fill:'var(--muted-foreground)',class:'text-small'},svg,'x / 米');
+        el('text',{x:4,y:12,fill:'var(--muted-foreground)',class:'text-small'},svg,'y / 米');
+        for(const post of meta.geometry.outposts){
+          el('circle',{cx:px(post.x),cy:py(post.y),r:3,fill:'var(--muted-foreground)'},svg);
+          el('text',{x:px(post.x)+5,y:py(post.y)-5,fill:'var(--muted-foreground)',class:'text-small'},svg,post.own?'己前哨':'敌前哨');
+        }
+        const moving=el('g',{'clip-path':`url(#${panel.clipId})`},svg);
+        panel.trails=[0,1,2].map(j=>el('path',{d:'',fill:'none',stroke:['var(--viz-series-1)','var(--viz-series-2)','var(--viz-series-3)'][j],'stroke-width':1.55,opacity:.8,'pointer-events':'none'},moving));
+        panel.foeTrails=meta.enemySlots.map(()=>el('path',{d:'',fill:'none',stroke:'var(--viz-series-4)','stroke-width':1.2,'stroke-dasharray':'3 2',opacity:.4,'pointer-events':'none'},moving));
+        panel.foes=meta.enemySlots.map(slot=>{
+          const group=el('g',{},moving),shape=el('path',{},group),label=el('text',{x:7,y:-6,fill:'var(--foreground)',class:'text-small'},group,'敌'+slot);return {group,shape,label};
+        });
+        panel.own=el('g',{},moving);panel.ownShape=el('path',{},panel.own);panel.ownLabel=el('text',{x:9,y:-8,fill:'var(--foreground)',class:'text-small'},panel.own,'哨兵');
+      }
+      for(const model of meta.models){
+        const section=document.createElement('section');section.className='replay-panel';
+        const heading=document.createElement('h3');heading.textContent=model.label;section.appendChild(heading);
+        const metrics=document.createElement('div');metrics.className='replay-current tabular-nums text-small';section.appendChild(metrics);
+        const svg=el('svg',{class:'replay-map',role:'img','aria-label':model.label+'，哨兵已走轨迹及敌方当前位置'},section);
+        const detail=document.createElement('div');detail.className='replay-current tabular-nums text-small';section.appendChild(detail);panelHost.appendChild(section);
+        panels.push({model,section,metrics,detail,svg,width:0,clipId:'replay-clip-'+model.key});
+      }
+      function connected(g,i,a,b){return a.alive&&b.alive&&b.time-a.time<=1.1&&Math.hypot(b.x-a.x,b.y-a.y)<=4&&!g.cuts.includes(i);}
+      function render(force=false){
+        slider.value=String(time);clock.textContent=`${time.toFixed(1)} / 420.0 秒`;
+        slider.setAttribute('aria-valuetext',`${time.toFixed(1)}秒`);root.dataset.time=time.toFixed(1);root.dataset.scene=scene.id;
+        const reference=scene.games[meta.models[0].key],idx=indexAt(reference,time);
+        if(!force&&idx===lastIndex)return;lastIndex=idx;
+        for(const p of panels){
+          const width=Math.max(240,p.section.clientWidth);if(Math.abs(width-p.width)>1)geometry(p,width);
+          const g=scene.games[p.model.key],i=indexAt(g,time),cur=frame(g,i),paths=['','',''];let previous=frame(g,0);
+          for(let k=1;k<=i;k++){
+            const f=frame(g,k);
+            if(connected(g,k,previous,f)){
+              const kind=f.phase===4?2:([1,2,3].includes(f.phase)?1:0);
+              paths[kind]+=`M${p.px(previous.x).toFixed(2)},${p.py(previous.y).toFixed(2)}L${p.px(f.x).toFixed(2)},${p.py(f.y).toFixed(2)}`;
+            }previous=f;
+          }
+          paths.forEach((path,k)=>p.trails[k].setAttribute('d',path));
+          const occupied=[{x:p.px(cur.x)-5,y:p.py(cur.y)-18,w:54,h:18}];
+          for(let j=0;j<meta.enemySlots.length;j++){
+            const e=enemy(g,i,j);let trail='';
+            for(let k=Math.max(1,i-11);k<=i;k++){
+              const a=enemy(g,k-1,j),b=enemy(g,k,j),t=value(g,k,0)/10;
+              if(cur.time-t>10||!a.alive||!b.alive||Math.hypot(b.x-a.x,b.y-a.y)>4||b.hp-a.hp>150)continue;
+              trail+=`M${p.px(a.x).toFixed(2)},${p.py(a.y).toFixed(2)}L${p.px(b.x).toFixed(2)},${p.py(b.y).toFixed(2)}`;
+            }
+            p.foeTrails[j].setAttribute('d',trail);const mark=p.foes[j];mark.group.setAttribute('transform',`translate(${p.px(e.x)},${p.py(e.y)})`);
+            mark.shape.setAttribute('d',e.alive?'M0,-4L4,0L0,4L-4,0Z':'M-3,-3L3,3M3,-3L-3,3');
+            mark.shape.setAttribute('fill',e.alive?'var(--background)':'none');mark.shape.setAttribute('stroke',e.alive?'var(--viz-series-4)':'var(--muted-foreground)');mark.shape.setAttribute('stroke-width','1.5');
+            mark.label.textContent='敌'+meta.enemySlots[j]+(e.alive?'':'×');
+            let chosen;
+            for(const [dx,dy] of [[7,-6],[7,17],[-36,-6],[-36,17],[7,-25],[-36,-25]]){
+              const candidate={x:Math.max(p.px(0)+2,Math.min(p.px(28)-36,p.px(e.x)+dx)),y:Math.max(p.py(15)+13,Math.min(p.py(0)-3,p.py(e.y)+dy))-12,w:35,h:15};
+              chosen=candidate;if(!occupied.some(o=>candidate.x<o.x+o.w&&candidate.x+candidate.w>o.x&&candidate.y<o.y+o.h&&candidate.y+candidate.h>o.y))break;
+            }
+            occupied.push(chosen);mark.label.setAttribute('x',chosen.x-p.px(e.x));mark.label.setAttribute('y',chosen.y+12-p.py(e.y));
+            mark.group.setAttribute('data-tooltip',`${cur.time.toFixed(1)}秒 · 敌${meta.enemySlots[j]} · ${e.alive?'HP '+e.hp:'阵亡'} · (${e.x.toFixed(2)}, ${e.y.toFixed(2)})米`);
+          }
+          p.own.setAttribute('transform',`translate(${p.px(cur.x)},${p.py(cur.y)})`);
+          const shape=!cur.alive?'M-5,-5L5,5M5,-5L-5,5':cur.phase===4?'M0,-6L6,0L0,6L-6,0Z':[1,2,3].includes(cur.phase)?'M0,-6L6,5L-6,5Z':'M-5,0A5,5 0 1,0 5,0A5,5 0 1,0 -5,0Z';
+          p.ownShape.setAttribute('d',shape);p.ownShape.setAttribute('fill',cur.alive?colors[cur.phase]:'none');p.ownShape.setAttribute('stroke',cur.alive?'var(--background)':'var(--muted-foreground)');p.ownShape.setAttribute('stroke-width',cur.alive?'1.5':'2');
+          p.ownLabel.textContent=cur.alive?'哨兵':'阵亡';p.ownLabel.setAttribute('x',cur.x>24?-40:9);p.ownLabel.setAttribute('y',cur.y>13?18:-8);
+          p.own.setAttribute('data-tooltip',`${cur.time.toFixed(1)}秒 · ${phaseNames[cur.phase]} · HP ${cur.hp} · 弹量 ${cur.ammo} · 伤害 ${cur.damage}`);
+          p.metrics.textContent=`HP ${cur.hp} · 弹量 ${cur.ammo} · 累计伤害 ${cur.damage}`;
+          p.detail.textContent=`${phaseNames[cur.phase]} · (${cur.x.toFixed(2)}, ${cur.y.toFixed(2)})米 · 前哨${controlText(cur)}`;
+          p.svg.setAttribute('aria-label',`${p.model.label}，${cur.time.toFixed(1)}秒，${phaseNames[cur.phase]}，血量${cur.hp}，累计伤害${cur.damage}`);
+        }
+      }
+      function applyState(raw){
+        const s=raw?.modelContent||raw,ui=raw?.privateContent||{};
+        if(s?.replayId!==meta.id)return;const next=meta.scenes.find(x=>x.id===s.sceneId);if(!next)return;
+        const incoming=stateKey(raw);if(incoming===lastStateKey)return;lastStateKey=incoming;
+        stop();scene=next;sceneSelect.value=scene.id;time=Math.max(1.3,Math.min(420,Number(s.time_s)||1.3));speed=[4,8,16,32].includes(Number(ui.speed))?Number(ui.speed):8;
+        speedSelect.value=String(speed);lastIndex=-1;render(true);
+      }
+      for(const s of meta.scenes){const option=document.createElement('option');option.value=s.id;option.textContent=s.label;sceneSelect.appendChild(option);}
+      sceneSelect.value=scene.id;
+      sceneSelect.addEventListener('change',()=>{stop();scene=meta.scenes.find(s=>s.id===sceneSelect.value)||meta.scenes[0];time=1.3;lastIndex=-1;render(true);announce();remember();});
+      speedSelect.addEventListener('change',()=>{speed=Number(speedSelect.value);lastWall=0;remember();});
+      slider.addEventListener('input',()=>{stop();time=Number(slider.value);render();});slider.addEventListener('change',()=>{announce();remember();});
+      function tick(now){
+        if(!playing)return;if(!root.isConnected){stop();return;}if(!lastWall)lastWall=now;
+        time=Math.min(420,time+Math.min(250,now-lastWall)/1000*speed);lastWall=now;render();
+        if(time-lastSavedTime>=30){remember();lastSavedTime=time;}
+        if(time>=420){stop();announce();remember();return;}raf=requestAnimationFrame(tick);
+      }
+      play.addEventListener('click',()=>{
+        if(playing){stop(true);announce();return;}if(time>=420){time=1.3;lastIndex=-1;render();}
+        playing=true;lastWall=0;lastSavedTime=time;play.textContent='暂停';play.setAttribute('aria-pressed','true');remember();raf=requestAnimationFrame(tick);
+      });
+      window.addEventListener('openai:set_globals',event=>{if(event.detail?.globals?.widgetState)applyState(event.detail.globals.widgetState);});
+      let resizePending=0;const resize=new ResizeObserver(()=>{cancelAnimationFrame(resizePending);resizePending=requestAnimationFrame(()=>render(true));});panels.forEach(p=>resize.observe(p.section));
+      render(true);applyState(window.openai?.widgetState);root.dataset.ready='true';
+    })();
+  </script>
+</div>

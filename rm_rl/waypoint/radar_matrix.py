@@ -70,7 +70,7 @@ def main():
     p.add_argument('--ckpt', help='Explicit checkpoint required for evaluation')
     p.add_argument('--teacher', default=sim.TEACHER)
     p.add_argument('--baseline', default=sim.BASELINE)
-    p.add_argument('--opponent', default=sim.APP+'/examples/claude_opus55_xhigh_2027_hold/strategy.py')
+    p.add_argument('--opponent', default=sim.LEGACY_STRATEGIES+'/examples/claude_opus55_xhigh_2027_hold/strategy.py')
     p.add_argument('--app', default=sim.APP)
     p.add_argument('--modes', nargs='+', choices=(*MODES, 'teacher'), default=list(MODES))
     p.add_argument('--latency', type=float, default=.13)

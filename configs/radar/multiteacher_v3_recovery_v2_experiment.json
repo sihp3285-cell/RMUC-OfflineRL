@@ -1,0 +1,161 @@
+{
+  "app": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-0.8.0-beta.2/app",
+  "lineup": {
+    "1": 2711,
+    "3": 2731,
+    "4": 2732,
+    "6": 2761,
+    "7": 2772
+  },
+  "baseline": "/home/delphine/rm/arena_strategy_backup/strategy3_baseline.py",
+  "teachers": {
+    "balanced": "/home/delphine/rm/arena_strategy_backup/strategy3_baseline.py",
+    "conservative": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/17978d64f27265c1a3acc7c074f0802bb4b3ee349598428c87136c0e5255d72f/strategies/gpt61_2027_adaptive_2772/strategy.py",
+    "assault": "/home/delphine/rm/arena-runtime/squashfs-root/resources/runtime/app/examples/claude_opus55_xhigh_2027_adaptive_2771_assault/strategy.py"
+  },
+  "opponents": {
+    "opus_guard": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/claude_opus55_xhigh_2027_adaptive_2772_guard/strategy.py",
+    "opus_assault": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/claude_opus55_xhigh_2027_adaptive_2772_assault/strategy.py",
+    "trident": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-0.8.0-beta.2/app/examples/gpt61_sol_max_2027/strategy.py",
+    "gemini38_2027_hunter": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/gemini38_2027_hunter/strategy.py",
+    "step5_2027_echo": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/step5_2027_echo/strategy.py"
+  },
+  "sensor": {
+    "latency_s": 0.13,
+    "loss": 0.01,
+    "position_noise_m": 0,
+    "sentry_relay": true,
+    "ally_relay": true,
+    "enemy_feed": true,
+    "fast_ttl_s": 0.6,
+    "slow_ttl_s": 2.0
+  },
+  "hysteresis": {
+    "confirm_s": 1.0,
+    "min_hold_s": 2.0
+  },
+  "policies": {
+    "composite": {
+      "kind": "composite",
+      "schema": "radar27-multiteacher-v3-recovery-v2"
+    },
+    "new_student": {
+      "kind": "student",
+      "schema": "radar27-multiteacher-v3-recovery-v2",
+      "ckpt": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_multiteacher_v3_recovery_v2/model/best.pt"
+    },
+    "old_multi_v3": {
+      "kind": "student",
+      "schema": "radar27-multiteacher-v3",
+      "ckpt": "/home/delphine/rm/RMUC-OfflineRL-main/rm_runs/radar27_multiteacher_v3/model/best.pt"
+    }
+  },
+  "limitations": [
+    "Teachers are explicit protocol-only adaptations of original V3 goal logic, not unchanged native teachers.",
+    "Five V3 coordinates and task gate thresholds retained; recovery action mask now supply-only; B is not relocated.",
+    "323 inputs: 318 protocol features, two locally derived memory bits, three task bits. No new raw telemetry.",
+    "Own/ally weak and exact card activation unavailable; geometric support is only a proxy.",
+    "Both native low-level executor and teammates retain Arena observations; missing-self fallback is not deployable.",
+    "Fixed mirrored 2772 hardware and Arena mechanisms are not real robot validation.",
+    "Old V3 was trained on older engine; paired evaluation measures whole-system difference, not a single-factor causal ablation.",
+    "No change to protocol byte layout without real captures; own telemetry still depends on forwarded messages.",
+    "Recovery action is explicitly rule-protected, not evidence that a neural network independently discovered retreat."
+  ],
+  "plan": {
+    "pilot": {
+      "seeds": [
+        20600
+      ],
+      "opponents": [
+        "opus_guard",
+        "opus_assault",
+        "trident"
+      ],
+      "policies": [
+        "composite"
+      ],
+      "matches": 6
+    },
+    "collection": {
+      "seeds": [
+        20700,
+        20701,
+        20702,
+        20703,
+        20704,
+        20705,
+        20706,
+        20707,
+        20708,
+        20709,
+        20710,
+        20711,
+        20712,
+        20713,
+        20714,
+        20715,
+        20716,
+        20717,
+        20718,
+        20719
+      ],
+      "opponents": [
+        "opus_guard",
+        "opus_assault",
+        "trident"
+      ],
+      "matches": 120,
+      "note": "new trajectories under corrected teacher; old labels are not reused"
+    },
+    "evaluation": {
+      "seeds": [
+        20900,
+        20901,
+        20902,
+        20903,
+        20904
+      ],
+      "opponents": [
+        "opus_guard",
+        "opus_assault",
+        "trident",
+        "gemini38_2027_hunter",
+        "step5_2027_echo"
+      ],
+      "policies": [
+        "new_student",
+        "old_multi_v3"
+      ],
+      "matches": 100
+    },
+    "workers": 12,
+    "epochs": 30,
+    "student_hysteresis": "mandatory",
+    "primary_metric": "enemy_control_fraction",
+    "secondary_metrics": [
+      "deaths",
+      "own_full_fraction",
+      "recovered_episodes",
+      "unresolved_recovery_episodes",
+      "arrival_rate",
+      "damage_dealt"
+    ],
+    "pilot_performance_policy": "advisory; stop only on invalid data, execution errors or failed recovery behavior checks",
+    "fresh_evaluation": {
+      "seeds": [
+        21000,
+        21001
+      ],
+      "matches": 40,
+      "note": "independent fresh-seed check, no tuning after observation"
+    },
+    "baseline_replay": {
+      "seeds": [
+        20900
+      ],
+      "matches": 10,
+      "policy": "old_multi_v3",
+      "must_match_cached_metrics": true
+    }
+  }
+}

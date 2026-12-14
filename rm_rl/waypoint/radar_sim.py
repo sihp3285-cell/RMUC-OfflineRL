@@ -35,7 +35,9 @@ from rm_rl.waypoint.executor import install_goal_resolver, VERSION as EXECUTOR_V
 from rm_rl.waypoint.action_space import validate as validate_actions
 from rm_rl.waypoint.observation import SCHEMAS, description, adapter as make_adapter, reader, field_index
 
-APP = '/home/delphine/rm/arena-runtime/squashfs-root/resources/runtime/app'
+# Simulator and legacy strategy sources are intentionally versioned separately.
+APP = str(Path(__file__).resolve().parents[2] / 'arena_ref/arena-0.8.0-beta.2/app')
+LEGACY_STRATEGIES = '/home/delphine/rm/arena-runtime/squashfs-root/resources/runtime/app'
 TEACHER = '/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/17978d64f27265c1a3acc7c074f0802bb4b3ee349598428c87136c0e5255d72f/strategies/gpt61_2027_adaptive_2772/strategy.py'
 BASELINE = '/home/delphine/rm/arena_strategy_backup/strategy3_baseline.py'
 
@@ -104,6 +106,9 @@ class Predictor:
             logits = self.model(torch.from_numpy(x.astype(np.float32)).unsqueeze(0)).numpy()[0]
         if not np.isfinite(logits).all():
             raise ValueError('nonfinite model output')
+        from .observation import MULTI_SCHEMAS
+        if self.schema in MULTI_SCHEMAS:
+            logits = MULTI_SCHEMAS[self.schema].mask_logits(logits, features, self.anchors)
         return self.anchors[int(np.argmax(logits))]
 
 
@@ -182,6 +187,9 @@ class Candidate:
                     p = self.predictor.predict(self.features) if self.predictor else rule_goal(self.features, self.schema)
                     self.proposed = tuple(map(float, p))
                     if self.filter:
+                        from .observation import MULTI_SCHEMAS
+                        if self.schema in MULTI_SCHEMAS and self.filter.current is not None and not MULTI_SCHEMAS[self.schema].allowed_goal(self.filter.current, self.features):
+                            self.filter.reset()
                         if self.value(self.features, 'ally.7.alive') == 0:
                             self.filter.reset()
                             self.filter_reason = 'dead_reset'
@@ -361,7 +369,7 @@ def main():
     p.add_argument('--app', default=APP)
     p.add_argument('--teacher', default=TEACHER)
     p.add_argument('--baseline', default=BASELINE)
-    p.add_argument('--opponent', default=APP + '/examples/claude_opus55_xhigh_2027_hold/strategy.py')
+    p.add_argument('--opponent', default=LEGACY_STRATEGIES + '/examples/claude_opus55_xhigh_2027_hold/strategy.py')
     p.add_argument('--ckpt', default='rm_runs/radar27_cls_v1/best.pt')
     p.add_argument('--modes', nargs='+', choices=('baseline', 'rule', 'radar', 'radar_hysteresis', 'teacher'), default=['radar_hysteresis'])
     p.add_argument('--observation-schema', choices=SCHEMAS, default=SCHEMA)
