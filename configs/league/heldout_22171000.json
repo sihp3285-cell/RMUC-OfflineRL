@@ -1,0 +1,108 @@
+{
+  "created_date": "2026-12-22",
+  "heldout": true,
+  "used_for_selection": false,
+  "seed_band": "22171000+",
+  "conditions": [
+    {
+      "opponent": "opus_guard",
+      "seed": 22171000,
+      "side": "red"
+    },
+    {
+      "opponent": "opus_guard",
+      "seed": 22171000,
+      "side": "blue"
+    },
+    {
+      "opponent": "opus_guard",
+      "seed": 22171101,
+      "side": "red"
+    },
+    {
+      "opponent": "opus_guard",
+      "seed": 22171101,
+      "side": "blue"
+    },
+    {
+      "opponent": "opus_assault",
+      "seed": 22172000,
+      "side": "red"
+    },
+    {
+      "opponent": "opus_assault",
+      "seed": 22172000,
+      "side": "blue"
+    },
+    {
+      "opponent": "opus_assault",
+      "seed": 22172101,
+      "side": "red"
+    },
+    {
+      "opponent": "opus_assault",
+      "seed": 22172101,
+      "side": "blue"
+    },
+    {
+      "opponent": "trident",
+      "seed": 22173000,
+      "side": "red"
+    },
+    {
+      "opponent": "trident",
+      "seed": 22173000,
+      "side": "blue"
+    },
+    {
+      "opponent": "trident",
+      "seed": 22173101,
+      "side": "red"
+    },
+    {
+      "opponent": "trident",
+      "seed": 22173101,
+      "side": "blue"
+    },
+    {
+      "opponent": "gemini38_2027_hunter",
+      "seed": 22174000,
+      "side": "red"
+    },
+    {
+      "opponent": "gemini38_2027_hunter",
+      "seed": 22174000,
+      "side": "blue"
+    },
+    {
+      "opponent": "gemini38_2027_hunter",
+      "seed": 22174101,
+      "side": "red"
+    },
+    {
+      "opponent": "gemini38_2027_hunter",
+      "seed": 22174101,
+      "side": "blue"
+    },
+    {
+      "opponent": "step5_2027_echo",
+      "seed": 22175000,
+      "side": "red"
+    },
+    {
+      "opponent": "step5_2027_echo",
+      "seed": 22175000,
+      "side": "blue"
+    },
+    {
+      "opponent": "step5_2027_echo",
+      "seed": 22175101,
+      "side": "red"
+    },
+    {
+      "opponent": "step5_2027_echo",
+      "seed": 22175101,
+      "side": "blue"
+    }
+  ]
+}

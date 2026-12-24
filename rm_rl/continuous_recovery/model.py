@@ -4,7 +4,6 @@ import numpy as np
 import torch
 from torch import nn
 from rm_rl.continuous_scratch.model import Policy as Base, Distribution, SELF_X, SELF_Y
-from rm_rl.continuous_scratch.train import load_model as load_original
 
 SCHEMA = 'radar27-recovery7-v1'
 
@@ -56,6 +55,7 @@ class Policy(Base):
 
 
 def migrate(source, arena):
+    from rm_rl.continuous_scratch.train import load_model as load_original
     original, _ = load_original(source)
     polygons = [next(z for z in arena['zones'] if z['id']==side+'_'+kind)['polygon']
                 for side in ('red','blue') for kind in ('supply','central','outpost')]

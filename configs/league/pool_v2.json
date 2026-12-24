@@ -1,0 +1,272 @@
+{
+  "schema": "rmuc2027-league-pool-v2",
+  "created_date": "2026-12-20",
+  "sop_ref": "docs/TRAINING_SOP.md#14",
+  "opponent_sampling_weights": {
+    "base_strong": 0.25,
+    "expanded_builtin": 0.25,
+    "historical_exploiter": 0.15,
+    "anti_pocket_exploiter": 0.35
+  },
+  "teammate_sampling_policy": "uniform_across_styles_with_sim2real_stress",
+  "opponents": [
+    {
+      "id": "gemini38_2027_hunter",
+      "tier": "base_strong",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/gemini38_2027_hunter/strategy.py",
+      "sha256": "40e9a81c8531d37e84987e89d06acb15722c1061811db5aec032e0685b214241",
+      "profile": "Aggressive corridor rusher; anti-forgetting firepower check."
+    },
+    {
+      "id": "opus_guard",
+      "tier": "base_strong",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/claude_opus55_xhigh_2027_adaptive_2772_guard/strategy.py",
+      "sha256": "7778fc5215bccc8077a469ed36263f8afc48119220fb2e902a697ce992742200",
+      "profile": "Disciplined defensive guard that punishes passive waiting."
+    },
+    {
+      "id": "opus_assault",
+      "tier": "base_strong",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/claude_opus55_xhigh_2027_adaptive_2772_assault/strategy.py",
+      "sha256": "5431b068897cd40ab24184be2d3257d3d513079eeecfe43e09eb409a05442d22",
+      "profile": "High-tempo coordinated multi-unit assault."
+    },
+    {
+      "id": "step5_2027_echo",
+      "tier": "base_strong",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/step5_2027_echo/strategy.py",
+      "sha256": "0e36cd28480d3d217ba719c2dbfbb07f3ee0a0f4290220cfaf352fbff098f9da",
+      "profile": "Balanced mid-tempo skirmisher."
+    },
+    {
+      "id": "trident",
+      "tier": "base_strong",
+      "kind": "builtin_rule",
+      "source_path": "arena_ref/arena-0.8.0-beta.2/app/examples/gpt61_sol_max_2027/strategy.py",
+      "sha256": "1c7d84b2dc32cdf1e6c112cb8c3f2078f0789b6c7df44b12b8ccf4411cabf2ab",
+      "profile": "Three-lane pressure script."
+    },
+    {
+      "id": "gpt61_2027_pressure",
+      "tier": "expanded_builtin",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/gpt61_2027_pressure/strategy.py",
+      "sha256": "11fc547c30a1d44408c7026f42f6cf5d7a27a0f20e5215b4cf20fe4d06301d01",
+      "profile": "Continuous multi-lane forward pressure (natural anti-pocket destroyer!)."
+    },
+    {
+      "id": "gpt61_2027_control",
+      "tier": "expanded_builtin",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/gpt61_2027_control/strategy.py",
+      "sha256": "4600b38824fb5ce233cbca35c08f73789503029db224b0e6cb1f5e527c0a4e41",
+      "profile": "Structured map & outpost control."
+    },
+    {
+      "id": "gpt61_2027_trident",
+      "tier": "expanded_builtin",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/gpt61_2027_trident/strategy.py",
+      "sha256": "3a5e5982c342dc3f529e4815632e19b3b777eca24c9580691e48fc12423931b2",
+      "profile": "Arena-lib RMUC 2027 three-lane trident pressure."
+    },
+    {
+      "id": "gpt61_sol_max_2027",
+      "tier": "expanded_builtin",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/gpt61_sol_max_2027/strategy.py",
+      "sha256": "4d7d6db71e7292f05b3154ce8002c0f36a578180b271ec49151dddbfb2af67f0",
+      "profile": "Arena-lib RMUC 2027 sol-max all-round script."
+    },
+    {
+      "id": "dsv41_1017_heavy",
+      "tier": "expanded_builtin",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/dsv41_1017_heavy/strategy.py",
+      "sha256": "ae597d4eddf50794ba942437c99ab496643ed7ecd58b13d82f36db4a655e6a22",
+      "profile": "Heavy-centric siege & zone anchor."
+    },
+    {
+      "id": "dsv41_1017_pair_omni",
+      "tier": "expanded_builtin",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/dsv41_1017_pair_omni/strategy.py",
+      "sha256": "3db3b65889cf2097ddb95323dea1e0c0186bcc4c465ae1eaa1ed0cfb3a49f559",
+      "profile": "Paired omni-directional flanking."
+    },
+    {
+      "id": "dsv41_1017_sentry",
+      "tier": "expanded_builtin",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/dsv41_1017_sentry/strategy.py",
+      "sha256": "d4faaf3971b5d673128110e691ac90471cb82a47ce94f360bfa351c5afea406a",
+      "profile": "Sentry-centered high-aggression skirmish script."
+    },
+    {
+      "id": "dsv41_2027_control",
+      "tier": "expanded_builtin",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/dsv41_2027_control/strategy.py",
+      "sha256": "f6283a0046ee5872d38a800501c70c81fa3958a91cbab09da156bd47bddb0118",
+      "profile": "DSV 2027 macro map control."
+    },
+    {
+      "id": "gemini38_2027_blitz",
+      "tier": "expanded_builtin",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/gemini38_2027_blitz/strategy.py",
+      "sha256": "b80647d31c9c6a4ecd0c4708956b6ec79dbe3111e64ac02f4847eb00a4322330",
+      "profile": "High-speed early blitz tempo."
+    },
+    {
+      "id": "gemini38_2027_tech_overload",
+      "tier": "expanded_builtin",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/gemini38_2027_tech_overload/strategy.py",
+      "sha256": "3149db0e4b50b3cad339b22af43a498831bf4bb166682fedec9bfb2e67f75c26",
+      "profile": "Economy/tech-rush overload pressure."
+    },
+    {
+      "id": "deepseek_flash_2027_anchor",
+      "tier": "expanded_builtin",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/deepseek_flash_2027_anchor/strategy.py",
+      "sha256": "a5ec2245a29c77018b640c940872bffcd71e4d7c28460d023290af0036b3ac51",
+      "profile": "Anchor-based mid-field defensive formation."
+    },
+    {
+      "id": "opus_adaptive_balanced",
+      "tier": "expanded_builtin",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/claude_opus55_xhigh_2027_adaptive_2772/strategy.py",
+      "sha256": "fe5b197c2efb524f43596dbe82e69b8f7616695f2af4fd25d1f7c1b2ca3cf868",
+      "profile": "Balanced adaptive Opus 2027 macro script."
+    },
+    {
+      "id": "turtle_lead_control",
+      "tier": "historical_exploiter",
+      "kind": "parametric_script",
+      "source_path": "rm_runs/realism_eval7_20261214/strategies/turtle_lead_control.py",
+      "sha256": "1de3e859a202596a9c6668a1949d5bc3903772a296d75aea65b6ff3d89791efd",
+      "profile": "Lead-capturing deep turtle."
+    },
+    {
+      "id": "wolfpack_anti_sentry",
+      "tier": "historical_exploiter",
+      "kind": "parametric_script",
+      "source_path": "rm_runs/realism_eval7_20261214/strategies/wolfpack_anti_sentry.py",
+      "sha256": "60e3b48f18fcb3ccb25ebfa1b7aaa210043427c02b45d549b80edc9b4bb3281b",
+      "profile": "Multi-unit 6m kite focus-fire on sentry."
+    },
+    {
+      "id": "split_feint_outpost",
+      "tier": "historical_exploiter",
+      "kind": "parametric_script",
+      "source_path": "rm_runs/realism_eval7_20261214/strategies/split_feint_outpost.py",
+      "sha256": "fba2b937a09c11c65d7fb891f1393a4a3a8e66934a529f78682a0a3381c00e46",
+      "profile": "7.7m decoy + outpost raid feint."
+    },
+    {
+      "id": "shadow_human_2026",
+      "tier": "historical_exploiter",
+      "kind": "human_shadow_26to27",
+      "source_path": "rm_runs/realism_eval7_20261214/strategies/shadow_human_2026.py",
+      "sha256": "23d1071de21280a5dd1730f83a848acbe7553047699e5a9fbbaabf5c4a895a15",
+      "profile": "Real 2026 tournament macro trajectories isolated onto 2027 rules."
+    },
+    {
+      "id": "pocket_punisher_focus",
+      "tier": "anti_pocket_exploiter",
+      "kind": "exploiter_v2",
+      "source_path": "configs/league/strategies_v2/pocket_punisher_focus.py",
+      "sha256": "bb361b05c0f705a4157662d13ece0bbb7c95db868753d7c5a741df3f49b4eeb5",
+      "profile": "3-unit dual-arc crossfire shredding static lower-right outpost-pocket campers."
+    },
+    {
+      "id": "pocket_pincer_flank",
+      "tier": "anti_pocket_exploiter",
+      "kind": "exploiter_v2",
+      "source_path": "configs/league/strategies_v2/pocket_pincer_flank.py",
+      "sha256": "e903778eceb5f21f0e0aff379a2e77b1c2d3d33f719ddcafb9b9a0dc461a5040",
+      "profile": "Upper-mid rear flank retreat cut + lower-corridor anvil pincer."
+    },
+    {
+      "id": "anti_camp_kite",
+      "tier": "anti_pocket_exploiter",
+      "kind": "exploiter_v2",
+      "source_path": "configs/league/strategies_v2/anti_camp_kite.py",
+      "sha256": "86240143bdd63ad1cdff96df8f92022cd8fc94736f20e189405a963b93deaf7a",
+      "profile": "Strictly avoids lower-right pocket killzone; dominates upper lane to force midline crossing."
+    }
+  ],
+  "teammates": [
+    {
+      "id": "strategy3_baseline",
+      "tier": "balanced",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/rm/arena_strategy_backup/strategy3_baseline.py",
+      "sha256": "73e1d3de8fbecef2677287691b4c631c181948c782ef83ec6d9984657d37cf5e",
+      "profile": "Standard reference teammates."
+    },
+    {
+      "id": "aggressive_wingman_ally",
+      "tier": "aggressive_push",
+      "kind": "teammate_v2",
+      "source_path": "configs/league/strategies_v2/aggressive_wingman_ally.py",
+      "sha256": "befd0d84b7f3a71fb98da3733a09cee6b62d43a908f65fc6a2f5d7d94e1f8e2a",
+      "profile": "Coordinated upper/mid-lane wave-pushing teammates (x=15..20.5m)."
+    },
+    {
+      "id": "gemini38_2027_blitz",
+      "tier": "aggressive_push",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/gemini38_2027_blitz/strategy.py",
+      "sha256": "b80647d31c9c6a4ecd0c4708956b6ec79dbe3111e64ac02f4847eb00a4322330",
+      "profile": "Fast early-tempo pushing teammates."
+    },
+    {
+      "id": "gpt61_2027_pressure",
+      "tier": "pressure_flank",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/gpt61_2027_pressure/strategy.py",
+      "sha256": "11fc547c30a1d44408c7026f42f6cf5d7a27a0f20e5215b4cf20fe4d06301d01",
+      "profile": "Relentless multi-lane pressure teammates."
+    },
+    {
+      "id": "dsv41_2027_control",
+      "tier": "map_control",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/dsv41_2027_control/strategy.py",
+      "sha256": "f6283a0046ee5872d38a800501c70c81fa3958a91cbab09da156bd47bddb0118",
+      "profile": "Disciplined DSV 2027 map-control teammates."
+    },
+    {
+      "id": "dsv41_1017_pair_omni",
+      "tier": "flank_pair",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/dsv41_1017_pair_omni/strategy.py",
+      "sha256": "3db3b65889cf2097ddb95323dea1e0c0186bcc4c465ae1eaa1ed0cfb3a49f559",
+      "profile": "Paired omni-directional flanking teammates."
+    },
+    {
+      "id": "deepseek_flash_2027_anchor",
+      "tier": "defensive_hold",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/deepseek_flash_2027_anchor/strategy.py",
+      "sha256": "a5ec2245a29c77018b640c940872bffcd71e4d7c28460d023290af0036b3ac51",
+      "profile": "Defensive anchor-hold teammates."
+    },
+    {
+      "id": "weak_passive_ally",
+      "tier": "passive_stressor",
+      "kind": "parametric_script",
+      "source_path": "rm_runs/realism_eval7_20261214/strategies/weak_passive_ally.py",
+      "sha256": "cc9177368ef6b72058ac5c7541364ee8b2d1b212c9662cb67b15b862e13ef826",
+      "profile": "Hesitant rear-guard teammates (Sim2Real adversity carry test)."
+    }
+  ]
+}
