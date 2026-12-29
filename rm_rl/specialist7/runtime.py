@@ -8,8 +8,8 @@ import sys
 
 from rm_rl.continuous_tasks.common import ROOT, digest, write
 
-RUNTIME = ROOT / 'arena_ref/arena-specialist7-v1/app'
-ORIGINAL = ROOT / 'arena_ref/arena-0.8.0-beta.2/app'
+RUNTIME = ROOT / 'arena_ref/arena-specialist7-1.0.0/app'
+ORIGINAL = ROOT / 'arena_ref/arena-1.0.0/app'
 
 
 def build():
@@ -23,7 +23,8 @@ def build():
     for path in (ORIGINAL / 'rmuc_arena').glob('*.py'):
         shutil.copy2(path, target / path.name)
     (RUNTIME / 'config').mkdir(exist_ok=True)
-    shutil.copy2(ORIGINAL / 'config/rules.json', RUNTIME / 'config/rules.json')
+    for path in (ORIGINAL / 'config').glob('*.json'):
+        shutil.copy2(path, RUNTIME / 'config' / path.name)
     binary = RUNTIME / 'simulation/target/release/rmuc-sim'; binary.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ORIGINAL / 'simulation/target/release/rmuc-sim', binary)
     sdk = target / 'sdk.py'; code = sdk.read_text()
@@ -33,7 +34,7 @@ def build():
     code = code.replace('# every caller. 2 cm buckets are far below the 13 cm slope threshold.',
                         '# every caller. Exact coordinate keys preserve terrain discontinuities.')
     sdk.write_text(code)
-    files = list(target.glob('*.py')) + [RUNTIME / 'config/rules.json', binary]
+    files = list(target.glob('*.py')) + list((RUNTIME / 'config').glob('*.json')) + [binary]
     value = dict(schema='specialist7-runtime-v1', original_sdk_sha256=digest(ORIGINAL / 'rmuc_arena/sdk.py'),
                  height_cache='exact float coordinate pair, bounded existing capacity',
                  files={str(p.relative_to(RUNTIME)): digest(p) for p in files})

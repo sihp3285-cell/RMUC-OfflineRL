@@ -1,7 +1,7 @@
 {
   "schema": "radar27-continuous-scratch-repair-v2",
   "output": "rm_runs/radar27_continuous_scratch_repair_v2",
-  "app": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-0.8.0-beta.2/app",
+  "app": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-1.0.0/app",
   "executor": "/home/delphine/rm/arena_strategy_backup/strategy3_baseline.py",
   "lineup": {
     "1": 2711,

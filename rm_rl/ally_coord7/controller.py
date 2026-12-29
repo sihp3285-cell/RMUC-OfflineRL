@@ -252,7 +252,9 @@ class AllyCoordMDNController(StableController):
                 x = torch.as_tensor(obs374, dtype=torch.float32)[None, None]
                 starts = torch.tensor([[float(row["rnn_reset"])]])
                 pi_l, mu, lstd, _, self.mdn_h = self.mdn_model.forward_mdn(x, self.mdn_h, starts=starts)
-                if row.get("rnn_reset") or self._mode_ticks_left <= 0:
+                from .options import early_stop
+                if (row.get("rnn_reset") or self._mode_ticks_left <= 0 or early_stop(
+                        self.mdn_model, x, self.last_mode_idx, self._mode_ticks_left, self.mode_hold_ticks)):
                     comp_idx = int(pi_l[0, 0].argmax(-1).item())
                     self.last_mode_idx = comp_idx
                     self._mode_ticks_left = self.mode_hold_ticks

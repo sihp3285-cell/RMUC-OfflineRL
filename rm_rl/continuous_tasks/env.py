@@ -166,14 +166,21 @@ class Env:
             boundary['effective_invalid'] = self.goal is not None and not self.guard.valid(self.goal)
         total = 0.; terminated = False
         physical = None if self.goal is None else canonical_xy(*map(float, self.goal), self.side)
+        recorder = getattr(self, '_motion_recorder', None) if trace else None
+        groups = []
         for i in range(self.c['decision_ticks'] // 2):
             before = self.frame
             cmds = self._commands()
+            if recorder:
+                group = recorder(before, cmds)
             for _ in range(2):
                 self.match.step(cmds)
                 if self.match.status == 'finished': break
             self.frame = self.match.snapshot()
             dt = self.frame['time'] - before['time']
+            if recorder:
+                group.update(recorder(self.frame), dt=dt)
+                groups.append(group)
             terminated = self.match.status == 'finished'
             terms = reward(before, self.frame, self.side, self.match.arena, 1., boundary if i == 0 else None, dt, terminated)
             self.terms.update(terms); total += sum(terms.values())
@@ -199,6 +206,8 @@ class Env:
                     if name.endswith(('.x','.y','.hp','.allowance')) or '_control_' in name},
                 ground_truth_for_audit=[dict(team=e['team'],slot=e['slot'],hp=e['hp'],alive=e['alive'],
                     xy=list(canonical_xy(e['x'],e['y'],self.side))) for e in self.frame['robots'] if int(e['slot']) in (1,3,4,7)])
+        if recorder:
+            out['trace']['motion_groups'] = groups
         if out['done']:
             out['episode'] = self.summary()
         return out

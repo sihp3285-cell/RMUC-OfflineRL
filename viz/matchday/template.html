@@ -1,0 +1,338 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RMUC 27 ｜ R2 哨兵专场</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#1d2939,transparent 62%),#080e16;color:#f1f6fc;font:14px Arial,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(97%,168vh,1640px);margin:auto;padding:12px 0 30px}
+header,.row,.controls,.hud,.teamtop{display:flex;align-items:center;gap:12px}
+header{margin:0 0 12px}
+strong{font:italic 950 23px Arial;letter-spacing:-1px}
+i{color:#66efcb}
+small,.muted{color:#97abc0;font-size:12px}
+button,select{color:inherit;background:#182332;border:1px solid #304256;border-radius:6px;padding:7px 12px;cursor:pointer;font:inherit}
+button:hover,select:hover,.on{background:#23413f;color:#72ffda;border-color:#4db99f}
+#pick{margin-left:auto;max-width:45%}
+ .score{display:grid;grid-template-columns:1fr 17% 1fr;align-items:stretch;border-radius:8px;overflow:hidden;background:#0a111e}
+.red{--c:#ff626c;--bg:#501e2b}
+.blue{--c:#55afff;--bg:#133c69}
+.teamtop{border-top:3px solid var(--c);background:linear-gradient(105deg,var(--bg),#141f2e);padding:7px 18px}
+.teamtop.blue{flex-direction:row-reverse;background:linear-gradient(-105deg,var(--bg),#141f2e)}
+.teamtop b{font-size:clamp(15px,1.5vw,24px)}
+.teamtop em{margin-left:auto}
+.blue em{margin-right:auto;margin-left:0}
+.teamtop em{font:800 22px Arial;color:var(--c)}
+.clock{text-align:center;padding:5px}
+.clock b{display:block;font:bold 29px monospace;letter-spacing:2px}
+.clock small{font-size:10px;letter-spacing:2px;color:#65ecca}
+.stage{display:grid;grid-template-columns:16% 1fr 16%;gap:9px;margin-top:9px}
+aside,.field,.panel{background:#101a27;border:1px solid #253345;border-radius:8px;overflow:hidden}
+aside{display:flex;flex-direction:column;padding:0 10px}
+.facility{display:flex;align-items:center;justify-content:space-between;padding:3px 0;flex:0.66;border-bottom:1px solid #283343;font-size:13px}
+.facility b{font-size:12px}
+.unit{flex:1;display:grid;align-content:center;gap:7px;padding:5px 4px;border-bottom:1px solid #243345}
+.unit:last-child{border:0}
+.unit div{display:flex;align-items:center;gap:7px}
+.unit b{margin-left:auto;font:700 19px monospace}
+.num{display:inline-block;background:var(--bg);color:var(--c);font:bold 15px monospace;text-align:center;width:23px;line-height:23px;border-radius:5px}
+.focus{background:#173137;box-shadow:inset 3px 0 #67f3cd;padding-left:8px}
+.bar{height:6px;background:#263545;border-radius:2px;overflow:hidden}
+.bar u{height:100%;display:block;background:var(--c)}
+.field{position:relative;align-self:center}
+canvas{display:block;width:100%;aspect-ratio:28/15}
+.hud{background:#121e2d;padding:9px 12px;border-top:1px solid #304157;justify-content:space-around;flex-wrap:wrap}
+.hud b{margin-left:6px;font-size:16px}
+.hud span:first-child{color:#6bf4d3;font-weight:bold}
+.panel{margin-top:9px;padding:12px 16px}
+.controls{gap:8px;flex-wrap:wrap}
+.controls button{min-width:37px}
+.sp{flex:1}
+#play{background:#6eeacc;color:#08151a;font-weight:800;min-width:80px}
+#timeline{position:relative;height:35px;cursor:pointer;touch-action:none}
+.rail,#fill{height:5px;position:absolute;top:15px;left:0;border-radius:3px;background:#34465b;right:0}
+#fill{background:#69efd1;right:auto;width:0}
+#fill:after{content:'';position:absolute;right:-6px;top:-4px;width:13px;height:13px;border-radius:50%;background:white;box-shadow:0 0 9px #5df8ce}
+.mark{position:absolute;top:6px;width:3px;height:7px;background:#ffbd5b}
+.mark.death{background:#ff697c;top:22px}
+.key{font-size:12px;color:#aabed2}
+#event{color:#e6ebf0}
+#gameList{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px;margin:10px 0}
+#gameList button{text-align:left;line-height:1.9}
+#gameList b{color:#7ef2d2;margin-right:6px}
+details{line-height:1.9;color:#b0c1d6;font-size:13px}
+summary{cursor:pointer}
+.row{flex-wrap:wrap}
+.result{position:absolute;inset:0;background:#070d17bb;display:grid;place-content:center;text-align:center;font-size:20px;line-height:2}
+.result b{color:#6ef8ce;font-size:32px}
+[hidden]{display:none!important}
+
+@media(max-width:950px){.stage{grid-template-columns:1fr 1fr}
+.field{grid-column:1/-1;grid-row:1;width:100%}
+aside{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.teamtop{padding:4px;flex-wrap:wrap;gap:4px}
+.teamtop small,header small{display:none}
+.clock b{font-size:19px}
+.teamtop em{font-size:15px}
+.clock small{letter-spacing:0}
+.hud{gap:6px}
+.panel{padding:8px}
+.unit{font-size:12px}
+.unit b{font-size:14px}
+header{gap:5px}
+header button{padding:5px}
+strong{font-size:17px}
+.facility{flex-wrap:wrap}
+}
+@media(max-width:600px){aside{display:flex;padding:4px}
+.hud b{font-size:13px}
+.hud{font-size:12px}
+header{flex-wrap:wrap}
+#pick{order:5;width:100%;max-width:none}
+#gameList{grid-template-columns:1fr 1fr}
+#gameList button{font-size:12px;padding:6px}
+}
+
+main{width:min(97%,151vh,1650px);padding-top:7px}
+header{margin-bottom:6px}
+.teamtop{padding:5px 15px}
+.teamtop em{font:bold 36px monospace}
+.teamtop small{font-size:14px;color:#ddd}
+.clock b{font-size:27px}
+.hud{margin-top:6px;padding:6px 12px;gap:6px;border:1px solid #284655;border-radius:8px;background:linear-gradient(100deg,#123738,#101d2b 55%,#272519)}
+.hud span{color:#b4c4d6}
+.hud b{font:bold clamp(16px,1.7vw,26px) monospace;color:white;vertical-align:middle}
+.hud .gold b,#event{color:#ffd16d}
+.hud span:first-child{font-size:17px}
+.facility{flex:0.55}
+.base{padding:9px 4px;background:var(--bg);margin:0 -10px;padding-inline:12px}
+.base b{font:bold 23px monospace;color:var(--c);float:right}
+.base .bar{margin-top:8px;height:9px}
+.unit{gap:4px}
+.unit small{display:flex;justify-content:space-between}
+.unit small b{font:inherit;color:#fff;margin:0}
+.unit small{gap:4px;flex-wrap:wrap}
+.unit .bar{height:8px}
+.unit.out{opacity:.55}
+.unit.hit{background:#632930}
+.stage,.panel{margin-top:6px}
+.panel{padding:8px 12px}
+#timeline{height:43px}
+.rail,#fill{top:23px}
+.mark{top:9px;height:12px}
+.mark.death{top:30px}
+.mark.frag{background:#65ffcd;top:12px;height:9px}
+.spark{bottom:20px;position:absolute;background:#eeb05288;pointer-events:none}
+#kill{color:#75ffda;border-color:#367768}
+#highlights{display:flex;overflow:auto;gap:6px;padding-top:8px}
+#highlights button{flex:none;font-size:13px;text-align:left}
+#highlights b{color:#68edcd}
+.score .teamtop b{color:var(--c)}
+#gameList button{line-height:1.6}
+#gameList em{font-style:normal;color:#ffc968}
+.panel .row{min-height:21px}
+
+@media(max-height:790px) and (min-width:951px){main{width:min(98%,max(960px,143vh))}
+.teamtop{padding:1px 12px}
+.panel{padding:5px 9px}
+.unit{padding:2px}
+.clock{padding:1px}
+.hud{padding:4px}
+.hud b{font-size:18px}
+.controls button{padding:5px 9px}
+}
+
+@media(max-width:950px){.base{margin:0;padding:4px}
+.teamtop em{font-size:22px}
+.teamtop{padding:4px}
+.clock b{font-size:16px}
+.unit small{font-size:11px}
+.hud{padding:5px}
+.hud span:first-child{font-size:13px}
+.hud b{font-size:15px}
+.base b{font-size:16px}
+.score{grid-template-columns:1fr 21% 1fr}
+}
+
+@media(max-width:700px){
+ main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ main>*{grid-column:1/-1;min-width:0}
+ .stage{display:contents}
+ .field{grid-row:auto;grid-column:1/-1}
+ .panel{grid-row:5;margin:0}
+ #left{grid-column:1;grid-row:6}
+ #right{grid-column:2;grid-row:6}
+ aside{display:flex;padding:4px}
+ .unit{padding:3px;gap:2px}
+ .unit small{font-size:10px}
+ .unit .bar{height:4px}
+ .teamtop em small{display:inline;font-size:10px}
+ .teamtop b{font-size:13px}
+ .teamtop em{font-size:17px}
+ .controls{gap:4px}
+ .controls button,.controls select{padding:5px 6px;font-size:12px}
+ .controls .sp{display:none}
+ #play{min-width:55px}
+ #event{font-size:12px}
+ .panel .row{gap:3px}
+ .key{font-size:10px}
+ .hud{margin:0;display:grid;grid-template-columns:repeat(4,auto);text-align:center}
+ .hud span{font-size:11px}
+ .hud b{font-size:14px;margin-left:3px}
+ .row small{font-size:11px}
+}
+</style>
+<main><header><strong>RMUC <i>27</i></strong><b>R2 哨兵专场</b><small>ARENA ／ 仿真观战</small><select id="pick" aria-label="选择比赛"></select><button id="trail" class="on">轨迹</button><button id="goal">目标点</button><button id="fs">全屏</button></header>
+<div class="score"><div id="red" class="teamtop red"></div><div class="clock"><b id="clock">00:00</b><small id="clockLabel">比赛时间</small></div><div id="blue" class="teamtop blue"></div></div>
+<div class="hud" id="hud"></div><div class="stage"><aside class="red" id="left"></aside><div class="field"><canvas id="map" width="1680" height="900"></canvas><div id="result" class="result" hidden></div></div><aside class="blue" id="right"></aside></div>
+<div class="panel"><div class="row"><b id="event"></b><span class="sp"></span><span class="key"><i>▮ R2 击杀</i>　<span style="color:#ffbd5b">▮</span> 近秒伤害　<span style="color:#ff697c">▮</span> R2 阵亡</span></div>
+<div id="timeline" role="slider" tabindex="0" aria-label="回放进度"><div class="rail"></div><div id="marks"></div><div id="fill"></div></div>
+<div class="controls"><button id="play">▶ 播放</button><button id="back">−10s</button><button id="next">+10s</button><button id="step" title="下一记录帧">▹│</button><b id="elapsed"></b><span class="sp"></span><button id="kill">下一击杀 ›</button><button id="peak">看伤害峰值</button><button id="restart">从头看</button><select id="rate" aria-label="播放速度"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option><option>8×</option><option>16×</option></select></div></div>
+<div class="row" style="margin-top:10px"><b>R2 击杀回看</b><button id="montage">连续看击杀</button><small>点击回到击杀前 4 秒　·　* 为同帧唯一配对</small></div><div id="highlights" aria-label="R2 击杀回看"></div><div class="row" style="margin-top:18px"><b>胜局选集　/　08</b><small>同一份 R2 权重　·　选择比赛自动播放</small></div><div id="gameList"></div>
+<details><summary>数据说明与快捷键</summary><div id="info"></div>源自 Arena 2027 V4 阶段评测。红方固定在左，蓝方在右，薄荷色外环标出主角 7 号。位置、血量、双方基地 HP 和击杀数来自原种子重放，约 10 Hz；前哨控制和导航目标取自约 1 Hz 的原记录。比分为双方地面车击杀总数，胜负以引擎判定为准。金色数字为 R2 最近一秒伤害，红色为各车掉血，不代表均由 R2 造成。击杀优先使用引擎事件，带 * 的目标根据同一采样间隔内唯一的敌方阵亡与击杀数增加配对，无法唯一匹配时不显示目标。学校名称指打法原型。时间为仿真时钟，首帧前显示首个样本，末帧即停止。未记录的弹道、空中单位和命中对象不作推演。<br>空格 播放或暂停　← / → 跳转 10 秒　. 下一帧　F 全屏</details></main>
+<script>
+const {games,arena}=__DATA__;
+const  $=id=>document.getElementById(id),ctx=$('map').getContext('2d'),C=['#ff606e','#49a8ff'],mint='#66ffd4',nums=[1,3,4,7],labels=['英雄','步兵','步兵','哨兵'],pad=x=>String(x).padStart(2,'0'),fmt=t=>pad(Math.floor(t/60))+':'+pad(Math.floor(t%60));
+// Bot tuple: world x/y, HP, alive, damage, kills, ammo, max HP. Red 1/3/4/7 then blue.
+let game,frames,t=0,end=0,playing=false,last=0,idx=0,hero,peak,prev=-1,clips=false,drag=false;
+const xy=([x,y])=>[x*60,900-y*60],bg=document.createElement('canvas');bg.width=1680;bg.height=900;
+function line(c,a,b,color,w){c.beginPath();c.moveTo(...a);c.lineTo(...b);c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+function circle(c,x,y,r,fill,border,w=2){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill();if(border){c.strokeStyle=border;c.lineWidth=w;c.stroke()}}
+function txt(c,x,y,text,color,size=24){c.textAlign='center';c.textBaseline='middle';c.font='bold '+size+'px Arial,sans-serif';c.fillStyle=color;c.fillText(text,x,y)}
+function drawField(){
+ let c=bg.getContext('2d');c.fillStyle='#142331';c.fillRect(0,0,1680,900)
+ for(let i=0;i<2;i++){c.fillStyle=C[i]+'0e';c.fillRect(840*i,0,840,900)}
+ for(let i=0;i<=28;i++)line(c,[i*60,0],[i*60,900],'#ffffff0c',1.5)
+ for(let i=0;i<=15;i++)line(c,[0,i*60],[1680,i*60],'#ffffff0c',1.5)
+ for(let item of [...arena.terrain,...arena.zones.filter(o=>/supply|tunnel/.test(o.id)),...arena.obstacles]){
+ let {x,y,w,h,rotation=0,polygon,id}=item;let wall=arena.obstacles.includes(item),zone=arena.zones.includes(item)
+ c.save();c.translate(0,900);c.scale(60,-60);c.beginPath()
+ if(polygon?.length){polygon.forEach(([a,b])=>c.lineTo(a,b));c.closePath()}
+ else if(w&&h){c.translate(x+w/2,y+h/2);c.rotate(rotation);c.rect(-w/2,-h/2,w,h)}
+ else if(item.radius)c.arc(x,y,item.radius,0,Math.PI*2)
+ c.fillStyle=wall?'#657a8e':zone?'#60e2c322':item.kind==='ramp'?'#405365':'#2a3d50';c.fill();c.lineWidth=.025;c.strokeStyle=wall?'#a5b7c8':zone?'#66d3b0':'#506378';c.stroke();c.restore()
+ if(zone&&id.endsWith('supply'))txt(c,...xy([x,y]),'补给','#90d8ca',22)
+ }
+ c.setLineDash([12,12]);line(c,[840,0],[840,900],'#ccdeff52',3);c.setLineDash([]);txt(c,840,450,'中 央 高 台','#8199af',28)
+ for(let i=0;i<2;i++)txt(c,130+i*1420,47,i?'BLUE  /  蓝方':'RED  /  红方',C[i],23)
+}
+function pos(j){let f=frames[idx],n=frames[idx+1]||f,a=f.b[j],b=n.b[j],q=a[3]&&b[3]&&Math.hypot(b[0]-a[0],b[1]-a[1])<7?(t-f.t)/((n.t-f.t)||1):0;q=Math.max(0,Math.min(1,q));return xy([a[0]+q*(b[0]-a[0]),a[1]+q*(b[1]-a[1])])}
+function paint(){
+ let c=ctx,f=frames[idx];c.drawImage(bg,0,0)
+ for(let i=0;i<4;i++){let [x,y]=xy(arena[i%2?'outposts':'bases'][i<2?'red':'blue']),s=f.c[i],col=s[0]=='R'?C[0]:s[0]=='B'?C[1]:'#9aafc2'
+ c.save();c.translate(x,y);c.rotate(Math.PI/4);c.fillStyle='#0b1623';c.strokeStyle=col;c.lineWidth=5;c.fillRect(-26,-26,52,52);c.strokeRect(-26,-26,52,52);c.restore();txt(c,x,y,i%2?'哨':'基',col,23)}
+ let order=[0,1,2,3,4,5,6,7].filter(j=>j!=hero).concat(hero)
+ for(let j of order){
+ let a=f.b[j],col=C[j>>2],[x,y]=pos(j),main=j==hero
+ if(!a[3])continue
+ if($('trail').classList.contains('on')){let p=[x,y];for(let k=idx;k>=Math.max(0,idx-(main?110:32));k--){let v=frames[k].b[j],z=xy(v);if(!v[3]||Math.hypot(z[0]-p[0],z[1]-p[1])>420)break;c.globalAlpha=.85*(1-(idx-k)/(main?111:33));line(c,p,z,main?mint:col,main?7:4);p=z}c.globalAlpha=1}
+ if(main&&f.g&&$('goal').classList.contains('on')){let g=xy(f.g);c.setLineDash([12,9]);line(c,[x,y],g,mint,3);c.setLineDash([]);circle(c,...g,13,'#14352e',mint,4)}
+ x=Math.max(34,Math.min(1646,x));y=Math.max(38,Math.min(866,y))
+ if(main){circle(c,x,y,42,'#59ffd428',mint,4);circle(c,x,y,52,'transparent','#6af5ce60',2)}
+ circle(c,x,y,main?33:27,'#07111f',col,5);txt(c,x,y+1,nums[j%4],'white',main?37:31)
+ c.fillStyle='#040b12';c.fillRect(x-31,y-40,62,9);c.fillStyle=col;c.fillRect(x-29,y-38,58*a[2]/a[7],5)
+
+ let loss=frames[Math.max(0,idx-8)].b[j][2]-a[2]
+ if(loss>0){c.lineWidth=6;c.strokeStyle='#160611';c.font='bold 31px Arial';c.strokeText('−'+loss,x,y+46);txt(c,x,y+46,'−'+loss,'#ff8790',31)}
+ }
+ let recent=game.events.filter(e=>e[0]<=t&&t-e[0]<3.2)
+ for(let [when,k,v,x,y] of recent){
+ if(v<0)continue
+ let [px,py]=xy([x,y]);c.globalAlpha=Math.min(1,3.2-t+when)
+ circle(c,px,py,32+14*(t-when),'#ff493125',k===hero?'#ffd16d':C[v>>2],5)
+ txt(c,px,py,'×',k===hero?'#ffd16d':'white',50);c.globalAlpha=1
+ }
+ recent.slice(-3).reverse().forEach((e,i)=>{
+ let x=840,y=pos(hero)[1]<240?847-i*69:43+i*69;c.fillStyle='#060e1bed';c.fillRect(x-277,y-30,554,60)
+ txt(c,x,y,frag(e),e[1]===hero?'#ffd16d':'#fff',35)})
+ let delta=f.d-frames[Math.max(0,idx-10)].d
+ if(delta>0){let [x,y]=pos(hero);x=Math.max(90,Math.min(1590,x));y=y<110?y+83:y-73;c.fillStyle='#211806ee';c.fillRect(x-78,y-23,156,46);txt(c,x,y,'+'+delta,'#ffd16d',38)}
+}
+function unit(j){return j<0?'目标未知':j===hero?'R2 哨兵':(j<4?'红':'蓝')+nums[j%4]+'号'+labels[j%4]}
+// Event: observation time, killer, victim, world x/y, optional attribution source.
+function frag([time,k,v,x,y,src]){return (k<0?unit(v)+' 阵亡':unit(k)+' 击杀 '+unit(v))+(src==='paired'?' *':'')}
+const status=s=>s=='?'?'未收到':s=='-'?'无控制':(s[0]=='R'?'红方':'蓝方')+(s[1]=='f'?'控制':'临控')
+function render(){
+ while(idx+1<frames.length&&frames[idx+1].t<=t)idx++;while(idx>0&&frames[idx].t>t)idx--
+ let f=frames[idx];$('fill').style.width=100*t/end+'%';$('timeline').setAttribute('aria-valuenow',t.toFixed(1));$('elapsed').textContent=fmt(t)+' / '+fmt(end);$('clock').textContent=fmt(t)
+ if(prev!==idx){prev=idx
+ for(let i=0;i<2;i++){
+ let own=(hero>>2)==i,bs=f.b.slice(i*4,i*4+4)
+ let total=bs.reduce((n,b)=>n+b[5],0)
+ $(i?'blue':'red').innerHTML='<b>'+(own?'R2 哨兵':game.title)+'</b><small>'+bs.filter(b=>b[3]).length+'/4 存活</small><em><small>击杀 </small>'+total+'</em>'
+ let base=f.h[i]
+ $(i?'right':'left').innerHTML='<div class="base"><b>'+base+'</b>'+(i?'蓝':'红')+'方基地<div class="bar"><u style="width:'+base/100+'%"></u></div></div><div class="facility">前哨 <b>'+status(f.c[2*i+1])+'</b></div>'+bs.map((b,k)=>'<div class="unit '+(i*4+k===hero?'focus ':'')+(!b[3]?'out':b[2]<frames[Math.max(0,idx-4)].b[i*4+k][2]?'hit':'')+'"><div><span class="num">'+nums[k]+'</span>'+labels[k]+'<b>'+(b[3]?b[2]:'阵亡')+'</b></div><div class="bar"><u style="width:'+100*b[2]/b[7]+'%"></u></div><small><b>'+b[5]+' 击杀</b>'+b[4]+' 伤害</small></div>').join('')
+ }
+ let action=({recovery_network:'回补',segmented_far_retreat:'回撤',ammo_supply_rule:'补给',confirm_completion_hold:'到位确认',return_goal_rule:'返回',inactive:'离场',chase_network:'自主移动'})[f.u]||'移动'
+ let me=f.b[hero],delta=f.d-frames[Math.max(0,idx-10)].d
+ $('hud').innerHTML='<span>◎ R2 · '+(hero===3?'红':'蓝')+' 7</span><span>'+(!me[3]?'阵亡':action+(f.m!=null?' M'+f.m:''))+'</span><span>血量<b>'+me[2]+'</b> / '+me[7]+'</span><span>余弹<b>'+me[6]+'</b></span><span>阵亡<b>'+f.dead+'</b></span><span class="gold">击杀<b>'+me[5]+'</b></span><span class="gold">总伤害<b>'+f.d+'</b></span><span class="gold">近 1 秒<b>+'+delta+'</b></span>'
+ let at=me[5]
+ Array.from($('highlights').children).forEach((el,k)=>el.classList.toggle('on',k===at-1))
+ let e=game.events.findLast(o=>o[0]<=t&&t-o[0]<7)
+ $('event').textContent=e?fmt(e[0])+'  '+frag(e):game.note
+ }
+ $('result').hidden=t<end;paint()
+}
+function seek(v){t=Math.min(end,Math.max(0,v));if(t>=end){montage(false);run(false)}render()}
+function run(on){playing=on;last=performance.now();$('play').textContent=on?'Ⅱ 暂停':'▶ 播放'}
+function montage(on){
+ clips=on
+ $('montage').classList.toggle('on',on)
+ $('montage').textContent=on?'退出串看 · 继续整场':'连续看击杀'
+}
+function loop(now){
+ if(playing&&!drag){
+  let target=t+Math.min(.25,Math.max(0,now-last)/1000)*parseFloat($('rate').value)
+  if(clips){
+   let next=game.events.find(e=>e[1]===hero&&e[0]+3>=target)
+   if(next)target=Math.max(target,next[0]-4)
+   else{montage(false);run(false)}
+  }
+  seek(target)
+ }
+ last=now;requestAnimationFrame(loop)
+}
+function load(n){
+ if($('map').getBoundingClientRect().top<0)window.scrollTo(0,0)
+ game=games[n];frames=game.frames;end=frames.at(-1).t;hero=game.side==='red'?3:7;idx=0;prev=-1;$('pick').value=n;peak=0;let markers=''
+ let deaths=0,burst=0
+ frames.forEach((f,i)=>{
+ f.d=f.b[hero][4]
+ if(i&&frames[i-1].b[hero][3]&&!f.b[hero][3]){
+ deaths++;markers+='<span class="mark death" style="left:'+f.t/end*100+'%"></span>'
+ }
+ f.dead=deaths
+ let diff=f.d-frames[Math.max(0,i-10)].d
+ if(diff>burst){burst=diff;peak=i}
+ if(i%10===0&&diff)markers+='<span class="spark" style="left:'+f.t/end*100+'%;width:'+100/end+'%;height:'+Math.min(22,2+diff/10)+'px"></span>'
+ })
+ let mine=game.events.filter(e=>e[1]===hero)
+ $('highlights').replaceChildren();$('highlights').scrollLeft=0
+ mine.forEach((e,i)=>{
+ markers+='<span class="mark frag" style="left:'+e[0]/end*100+'%"></span>'
+ let link=document.createElement('button')
+ link.innerHTML='<b>'+fmt(e[0])+'　第 '+(i+1)+' 杀</b><br>'+unit(e[2])+(e[5]==='paired'?' *':'')
+ link.onclick=()=>{montage(false);seek(e[0]-4);run(true)}
+ $('highlights').append(link)
+ })
+ montage(false)
+ $('montage').disabled=!mine.length
+ $('montage').onclick=()=>{
+   montage(!clips)
+   if(clips){seek(mine[0][0]-4);run(true)}
+ }
+ $('kill').disabled=!mine.length
+ $('kill').onclick=()=>{let e=mine.find(x=>x[0]>t+0.1)||mine[0];seek(Math.max(t<e[0]?t:0,e[0]-4));run(true)}
+ $('timeline').setAttribute('aria-valuemax',end);$('marks').innerHTML=markers+'<span class="mark" style="left:'+frames[peak].t/end*100+'%"></span>'
+ let breakdown=nums.map((n,i)=>n+'号 '+mine.filter(e=>e[2]===(hero===3?4:0)+i).length+' 次')
+ $('result').innerHTML='<b>'+game.name+'  胜利</b>'+mine.length+' 击杀　/　'+frames.at(-1).d+' 伤害　/　'+game.deaths+' 次阵亡<br><small>击杀分布　'+breakdown.join(' ｜ ')+'</small><br>基地剩余血量　红 '+frames.at(-1).h[0]+'　蓝 '+frames.at(-1).h[1]
+ $('info').textContent='种子 '+game.seed+' ｜ 对手 '+game.opp+' ｜ 队友 '+game.ally+' ｜ '+frames.length+' 帧，首帧 '+frames[0].t+' s'
+ Array.from($('gameList').children).forEach((e,k)=>e.classList.toggle('on',k===n));seek(0);run(true)
+}
+games.forEach((g,j)=>{let a=document.createElement('button');a.innerHTML='<b>0'+(j+1)+'　'+g.name+'</b>'+g.title+'<br><small>'+g.note+'</small><br>'+fmt(g.frames.at(-1).t)+'　·　<em>'+g.frames.at(-1).b[g.side==='red'?3:7][5]+' 杀 '+g.deaths+' 死　'+g.frames.at(-1).b[g.side==='red'?3:7][4]+' 伤害</em>';a.onclick=()=>load(j);$('gameList').append(a);$('pick').add(new Option('0'+(j+1)+'　'+g.title+' · '+(g.side==='red'?'红':'蓝')+'方 · '+g.frames.at(-1).b[g.side==='red'?3:7][5]+'杀',j))})
+$('pick').onchange=e=>{load(+e.target.value);e.target.blur()};$('play').onclick=()=>{if(t>=end)seek(0);run(!playing)};$('restart').onclick=()=>{seek(0);run(true)};$('back').onclick=()=>seek(t-10);$('next').onclick=()=>seek(t+10);$('step').onclick=()=>{run(false);seek(frames[Math.min(idx+1,frames.length-1)].t)};$('peak').onclick=()=>{seek(frames[peak].t-5);run(true)}
+for(let k of ['restart','peak','next','back','step','kill'])$(k).addEventListener('click',()=>montage(false),true)
+for(let k of ['trail','goal'])$(k).onclick=()=>{$(k).classList.toggle('on');paint()}
+$('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+let bar=$('timeline'),jump=e=>seek((e.clientX-bar.getBoundingClientRect().left)/bar.clientWidth*end)
+bar.onpointerdown=e=>{montage(false);drag=true;bar.setPointerCapture(e.pointerId);jump(e)};bar.onpointermove=e=>{if(drag)jump(e)};bar.onlostpointercapture=()=>drag=false
+document.onkeydown=e=>{if(e.target.tagName==='SELECT')return;let k=({' ':'play',ArrowLeft:'back',ArrowRight:'next','.':'step',f:'fs'})[e.key];if(k){e.preventDefault();$(k).click()}}
+drawField();load(0);requestAnimationFrame(loop)
+</script></html>

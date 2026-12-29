@@ -1,0 +1,130 @@
+{
+  "slot": 2773,
+  "name": "S27-T 战队折叠全向哨兵",
+  "focus": "全向底盘 + 0.8s 折叠过洞机构，可高速钻过 250mm 隧道吃冷却增益并绕后前压",
+  "stowed_m": [
+    0.56,
+    0.55,
+    0.56
+  ],
+  "extended_m": [
+    0.7,
+    0.7,
+    0.68
+  ],
+  "chassis_size_m": [
+    0.46,
+    0.44,
+    0.025
+  ],
+  "com_m": [
+    0,
+    0,
+    0.13
+  ],
+  "speed_reference_mps": 4.0,
+  "armor_center_z_m": 0.15,
+  "muzzle_z_m": 0.4,
+  "muzzle_reach_m": 0.23,
+  "name_en": "S27-T Team Folding Omni Sentry",
+  "focus_en": "Omni chassis with 0.8s folding turret for 250mm tunnel flanking and cooling buffs",
+  "transform_allowed": true,
+  "capabilities": {
+    "deployment": false,
+    "transformation": true,
+    "jump": false,
+    "self_righting": false,
+    "tunnel": true,
+    "arms": 0,
+    "drive": "omni",
+    "launcher": "one_17mm",
+    "drones": 0,
+    "step_climb_m": 0
+  },
+  "construction_inspection": {
+    "source": "built-in cardinal armor mounts; analytic chassis geometry; declared clearance cones",
+    "armor_geometry_sha256": "17e7b96876b77eb71d4db841733a9cd16eefba18bcc14cc1b012962f09da708e",
+    "armor_mounts": [
+      {
+        "center_m": [
+          0.20862518408917977,
+          0.0,
+          0.15284700949612773
+        ],
+        "normal": [
+          0.9659258262890683,
+          0.0,
+          0.25881904510252074
+        ],
+        "edge_tilt_deg": 0,
+        "unobstructed_cone_deg": {
+          "lower": 105,
+          "upper": 120,
+          "left": 145,
+          "right": 145
+        }
+      },
+      {
+        "center_m": [
+          1.216228479624339e-17,
+          0.19862518408917976,
+          0.15284700949612773
+        ],
+        "normal": [
+          5.914589856893349e-17,
+          0.9659258262890683,
+          0.25881904510252074
+        ],
+        "edge_tilt_deg": 0,
+        "unobstructed_cone_deg": {
+          "lower": 105,
+          "upper": 120,
+          "left": 145,
+          "right": 145
+        }
+      },
+      {
+        "center_m": [
+          -0.20862518408917977,
+          2.5549216391634133e-17,
+          0.15284700949612773
+        ],
+        "normal": [
+          -0.9659258262890683,
+          1.1829179713786698e-16,
+          0.25881904510252074
+        ],
+        "edge_tilt_deg": 0,
+        "unobstructed_cone_deg": {
+          "lower": 105,
+          "upper": 120,
+          "left": 145,
+          "right": 145
+        }
+      },
+      {
+        "center_m": [
+          -3.648685438873016e-17,
+          -0.19862518408917976,
+          0.15284700949612773
+        ],
+        "normal": [
+          -1.7743769570680046e-16,
+          -0.9659258262890683,
+          0.25881904510252074
+        ],
+        "edge_tilt_deg": 0,
+        "unobstructed_cone_deg": {
+          "lower": 105,
+          "upper": 120,
+          "left": 145,
+          "right": 145
+        }
+      }
+    ],
+    "obstruction_boxes_m": []
+  },
+  "folded_height_m": 0.235,
+  "folded_muzzle_z_m": 0.145,
+  "transform_time_s": 0.8
+}

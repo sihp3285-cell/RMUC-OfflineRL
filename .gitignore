@@ -38,6 +38,8 @@
 /viz/figures/*.mp4
 /viz/figures/*.gif
 /viz/figures/*.webm
+/viz/matchday/RMUC.html
+/deliveries/
 
 # ---- local-only working copies ----------------------------------------------
 # arena_ref/ is a private reference copy of the Arena-1 tournament kit

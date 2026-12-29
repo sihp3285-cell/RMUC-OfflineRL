@@ -14,9 +14,44 @@ class Boundary(Original):
         super().__init__(c,task);self.enabled=enabled;self.blocked_since=None;self.anchor=None
         self.escape_goal=None;self.escape_since=None;self.attempts=0;self.visited=[];self.task_kind=task.kind
 
+    def _exit(self, p, now, proposed=None):
+        task = self.task
+        folded = getattr(self, "folded_2773", False)
+        if (p is None or not (folded or getattr(self, "active_2773", False))
+                or task.kind not in ("chase", "recovery") or task.inside
+                or now >= task.start + task.budget
+                or not (self.last.get("route_unavailable") or task.failure == "no_net_progress")):
+            return None
+        target = task.goal if task.kind == "recovery" else proposed
+        if target is None or not np.isfinite(target).all():
+            return None
+        if not hasattr(task, "exit_anchor") or math.dist(task.exit_anchor, p) > 2.:
+            task.exit_anchor = np.asarray(p).copy()
+            task.exit_start = now
+        if now - task.exit_start >= 12:
+            self.last["local_replan_exhausted"] = True
+            return None
+        goal = task.planner.folded_exit(p, target) if folded else None
+        used_fold = goal is not None
+        if goal is None:
+            goal = task.planner.edge_exit(p)
+        if goal is None:
+            return None
+        if task.phase == "failed":
+            task.phase, task.failure, task.last_progress = "transit", None, now
+            task.replans += 1
+        self.filter.current = goal.copy()
+        self.filter.pending = None
+        self.last.update(local_replan=True, folded_exit=used_fold, edge_exit=not used_fold, local_replan_goal=goal.tolist())
+        return goal
+
     def apply(self,obs,proposed,now,guard):
         goal=super().apply(obs,proposed,now,guard)
         self.last.update(local_replan=False,local_replan_exhausted=False)
+        if goal is None and getattr(self, "active_2773", False):
+            exit_goal = self._exit(localization(obs), now, proposed)
+            if exit_goal is not None:
+                return exit_goal
         if not self.enabled:return goal
         p=localization(obs)
         if self.task_kind!=self.task.kind:

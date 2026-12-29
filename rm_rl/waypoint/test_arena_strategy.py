@@ -189,10 +189,10 @@ def _run(seed):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--app", default="/home/delphine/rm/arena-runtime/squashfs-root/resources/runtime/app")
+    parser.add_argument("--app", default=str(Path(__file__).resolve().parents[2] / "arena_ref/arena-1.0.0/app"))
     parser.add_argument("--strategy", required=True)
-    parser.add_argument("--baseline", default="/home/delphine/rm/arena-runtime/squashfs-root/resources/runtime/app/examples/claude_opus55_xhigh_2027_hold/strategy.py")
-    parser.add_argument("--opponent", default="/home/delphine/rm/arena-runtime/squashfs-root/resources/runtime/app/examples/claude_opus55_xhigh_2027_hold/strategy.py")
+    parser.add_argument("--baseline", default=str(Path(__file__).resolve().parents[2] / "arena_ref/legacy-strategies/claude_opus55_xhigh_2027_hold/strategy.py"))
+    parser.add_argument("--opponent", default=str(Path(__file__).resolve().parents[2] / "arena_ref/legacy-strategies/claude_opus55_xhigh_2027_hold/strategy.py"))
     parser.add_argument("--matches", type=int, default=2)
     parser.add_argument("--seed-start", type=int, default=2000)
     parser.add_argument("--duration", type=int, default=60)

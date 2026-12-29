@@ -148,10 +148,10 @@ def _run_one(seed):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--app-root", default="/home/delphine/rm/arena-runtime/squashfs-root/resources/runtime/app")
+    parser.add_argument("--app-root", default=str(Path(__file__).resolve().parents[2] / "arena_ref/arena-1.0.0/app"))
     parser.add_argument("--teacher", default="/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/17978d64f27265c1a3acc7c074f0802bb4b3ee349598428c87136c0e5255d72f/strategies/gpt61_2027_adaptive_2772/strategy.py")
-    parser.add_argument("--baseline", default="/home/delphine/rm/arena-runtime/squashfs-root/resources/runtime/app/examples/claude_opus55_xhigh_2027_hold/strategy.py")
-    parser.add_argument("--opponent", default="/home/delphine/rm/arena-runtime/squashfs-root/resources/runtime/app/examples/claude_opus55_xhigh_2027_hold/strategy.py")
+    parser.add_argument("--baseline", default=str(Path(__file__).resolve().parents[2] / "arena_ref/legacy-strategies/claude_opus55_xhigh_2027_hold/strategy.py"))
+    parser.add_argument("--opponent", default=str(Path(__file__).resolve().parents[2] / "arena_ref/legacy-strategies/claude_opus55_xhigh_2027_hold/strategy.py"))
     parser.add_argument("--ckpt", default="rm_runs/waypoint_bc/best.pt")
     parser.add_argument("--mode", choices=("teacher", "student"), required=True)
     parser.add_argument("--matches", type=int, default=4)

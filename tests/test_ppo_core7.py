@@ -199,3 +199,35 @@ class OptimizationTest(unittest.TestCase):
         for key in ("h_cond", "h_marg", "mode_mi", "mode_balance_loss"):
             self.assertEqual(stats[key], 0.)
         self.assertEqual(model.gate.weight.grad.abs().sum(), 0.)
+
+
+class RolloutBalanceTest(unittest.TestCase):
+    def test_gradient(self):
+        from rm_rl.ally_coord7.ppo_core import _entropy_balance
+        x = torch.randn(7,4,requires_grad=True)
+        p = x.softmax(-1).mean(0)
+        exact = (p * (4*p).log()).sum()
+        local = 0.
+        for part in x.split(3):
+            n = len(part)
+            balance = _entropy_balance(part, torch.zeros(n,4,2), torch.zeros(n,dtype=torch.long),
+                                       torch.ones(n,dtype=torch.bool), p.detach())[1]
+            local = local + balance * n / len(x)
+        torch.testing.assert_close(local, exact)
+        torch.testing.assert_close(torch.autograd.grad(local,x)[0], torch.autograd.grad(exact,x)[0])
+
+    def test_epoch_reference(self):
+        from rm_rl.ally_coord7.ppo_core import _rollout_marginal
+        model, data = CoreTest().rollout()
+        data["mode_dec"][2,0] = 1
+        cfg = PPOConfig(balance_scope="rollout", epochs=1, chunk_len=3, minibatch_chunks=3)
+        p = _rollout_marginal(model,data,cfg)
+        self.assertFalse(p.requires_grad)
+        torch.testing.assert_close(p, _rollout_marginal(model,data,PPOConfig(chunk_len=7)))
+        opt = torch.optim.Adam(model.parameters(), lr=1e-5)
+        stats = ppo_update_step(model,opt,data,cfg)
+        self.assertGreater(stats["updates"],0)
+        self.assertTrue(math.isfinite(stats["mode_balance_loss"]))
+        data["active"].zero_()
+        self.assertIsNone(_rollout_marginal(model,data,cfg))
+        self.assertEqual(ppo_update_step(model,opt,data,cfg)["updates"],0)

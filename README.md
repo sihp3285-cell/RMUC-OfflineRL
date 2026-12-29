@@ -26,6 +26,20 @@ python -m unittest discover -s tests -p 'test_protocol27.py'
 
 最后一条命令应显示 `OK`。完整实验还需准备对应数据、运行时和权重，先核对下方入口依赖。接手开发请读[仓库约定](AGENTS.md)和根目录最新的 `HANDOVER_YYYY-MM-DD.md`。
 
+## Arena-1 运行时
+
+当前项目固定使用 [Arena-1 v1.0.0](https://github.com/RM-Arena/Arena-1/releases/tag/v1.0.0)（`0ae3ea18`）。在仓库根目录用项目 Python 环境、Git、Rust 和 Cargo 执行
+
+```bash
+python scripts/arena/install_arena_100.py
+python -m unittest discover -s tests -p 'test_arena100.py'
+python -m unittest discover -s tests -p 'test_tunnel_sentry7.py'
+```
+
+三个入口须分进程运行。官方源码及原版引擎位于 `arena_ref/arena-1.0.0/app`，专项版 `arena-specialist7-1.0.0/app` 保留精确地形缓存，折叠版 `arena-tunnel-sentry-1.0.0/app` 在新版 2771 上应用 [2773 差异](configs/arena/2773_delta.json)，并单独设置折叠 2773 的地形边缘导航余量为 0.25 m。两个项目版均沿用官方碰撞物理。各目录都在本地 `arena_ref/` 下，不随 Git 提交。
+
+安装脚本从旧工作区校验并复制四个已下架策略到 `arena_ref/legacy-strategies/`。新机器需要另备这些策略、其他本地策略库和权重。冻结池保留历史路径和摘要。旧赛果、逐帧复算和历史地图沿用当时的引擎与代码，禁止跨版本拼接缓存。整场评测可用 `--mode smoke1` 对每个系统跑完整排期的首局检查兼容性，不能用于胜率排名。
+
 ## 当前基线
 
 **8192＋修复**由冻结的 334 维追击网络、366 维恢复网络和规则调度组成。补给确认与回位由规则处理。权重和配置以 [11 月 24 日整场版本清单](rm_runs/sentryweave_paired_arena_20261124/plan.json) 为准。 [输入与通信协议逐项对照](docs/RADAR_8192_REPAIR_INPUT_AUDIT_20261124.md)

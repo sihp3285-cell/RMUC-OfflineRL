@@ -1,0 +1,234 @@
+{
+  "seed_base": 41071000,
+  "weights": {
+    "tunnel_forward_v1": [
+      "e55c4d79b1b764634b3a29e9a58d38fa892f782fd72bdf6bc3bc92d500f7cf28",
+      "legacy"
+    ],
+    "r2_minibatch_final": [
+      "d72d7c42094d2bf92650835f3bfc8287cbcef26ed5d3024a746a3398a7c98975",
+      "scoped"
+    ]
+  },
+  "specs": [
+    {
+      "suite": "blind_early_push",
+      "opponent": "blind_early_wedge_drive",
+      "teammate": "blind_ally_tempo_escort",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "red",
+      "seed": 41071000
+    },
+    {
+      "suite": "blind_early_push",
+      "opponent": "blind_early_wedge_drive",
+      "teammate": "blind_ally_tempo_escort",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "blue",
+      "seed": 41071001
+    },
+    {
+      "suite": "blind_mid_transition",
+      "opponent": "blind_mid_outpost_pivot",
+      "teammate": "blind_ally_mid_rotator",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "blue",
+      "seed": 41071002
+    },
+    {
+      "suite": "blind_mid_transition",
+      "opponent": "blind_mid_outpost_pivot",
+      "teammate": "blind_ally_mid_rotator",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "red",
+      "seed": 41071003
+    },
+    {
+      "suite": "blind_late_push",
+      "opponent": "blind_late_economy_surge",
+      "teammate": "blind_ally_late_closer",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "red",
+      "seed": 41071004
+    },
+    {
+      "suite": "blind_late_push",
+      "opponent": "blind_late_economy_surge",
+      "teammate": "blind_ally_late_closer",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "blue",
+      "seed": 41071005
+    },
+    {
+      "suite": "blind_low_crossing",
+      "opponent": "blind_def_layered_box",
+      "teammate": "blind_ally_defensive_screen",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "blue",
+      "seed": 41071006
+    },
+    {
+      "suite": "blind_low_crossing",
+      "opponent": "blind_def_layered_box",
+      "teammate": "blind_ally_defensive_screen",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "red",
+      "seed": 41071007
+    },
+    {
+      "suite": "blind_mid_transition",
+      "opponent": "blind_mid_lane_mirror",
+      "teammate": "blind_ally_tempo_escort",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "blue",
+      "seed": 41071008
+    },
+    {
+      "suite": "blind_mid_transition",
+      "opponent": "blind_mid_lane_mirror",
+      "teammate": "blind_ally_tempo_escort",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "red",
+      "seed": 41071009
+    },
+    {
+      "suite": "blind_late_push",
+      "opponent": "blind_late_attrition_breakout",
+      "teammate": "blind_ally_mid_rotator",
+      "link": "wireless_delay",
+      "chassis_perturb": true,
+      "side": "red",
+      "seed": 41071010
+    },
+    {
+      "suite": "blind_late_push",
+      "opponent": "blind_late_attrition_breakout",
+      "teammate": "blind_ally_mid_rotator",
+      "link": "wireless_delay",
+      "chassis_perturb": true,
+      "side": "blue",
+      "seed": 41071011
+    },
+    {
+      "suite": "blind_low_crossing",
+      "opponent": "blind_def_outpost_citadel",
+      "teammate": "blind_ally_late_closer",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "blue",
+      "seed": 41071012
+    },
+    {
+      "suite": "blind_low_crossing",
+      "opponent": "blind_def_outpost_citadel",
+      "teammate": "blind_ally_late_closer",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "red",
+      "seed": 41071013
+    },
+    {
+      "suite": "blind_early_push",
+      "opponent": "blind_early_split_overload",
+      "teammate": "blind_ally_defensive_screen",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "red",
+      "seed": 41071014
+    },
+    {
+      "suite": "blind_early_push",
+      "opponent": "blind_early_split_overload",
+      "teammate": "blind_ally_defensive_screen",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "blue",
+      "seed": 41071015
+    },
+    {
+      "suite": "blind_late_push",
+      "opponent": "blind_late_base_siege_swing",
+      "teammate": "blind_ally_tempo_escort",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "red",
+      "seed": 41071016
+    },
+    {
+      "suite": "blind_late_push",
+      "opponent": "blind_late_base_siege_swing",
+      "teammate": "blind_ally_tempo_escort",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "blue",
+      "seed": 41071017
+    },
+    {
+      "suite": "blind_low_crossing",
+      "opponent": "blind_def_supply_counter_web",
+      "teammate": "blind_ally_mid_rotator",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "blue",
+      "seed": 41071018
+    },
+    {
+      "suite": "blind_low_crossing",
+      "opponent": "blind_def_supply_counter_web",
+      "teammate": "blind_ally_mid_rotator",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "red",
+      "seed": 41071019
+    },
+    {
+      "suite": "blind_early_push",
+      "opponent": "blind_early_hero_escort",
+      "teammate": "blind_ally_late_closer",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "red",
+      "seed": 41071020
+    },
+    {
+      "suite": "blind_early_push",
+      "opponent": "blind_early_hero_escort",
+      "teammate": "blind_ally_late_closer",
+      "link": "reference",
+      "chassis_perturb": false,
+      "side": "blue",
+      "seed": 41071021
+    },
+    {
+      "suite": "blind_mid_transition",
+      "opponent": "blind_mid_heat_kite_wave",
+      "teammate": "blind_ally_defensive_screen",
+      "link": "wireless_delay",
+      "chassis_perturb": true,
+      "side": "blue",
+      "seed": 41071022
+    },
+    {
+      "suite": "blind_mid_transition",
+      "opponent": "blind_mid_heat_kite_wave",
+      "teammate": "blind_ally_defensive_screen",
+      "link": "wireless_delay",
+      "chassis_perturb": true,
+      "side": "red",
+      "seed": 41071023
+    }
+  ],
+  "contract": "2c59846cdb6247a1858b29b7bd039dd852455bb19c00ad5eb2a55a8bcd9629af",
+  "pool": "3638fbe4572ffa41919e44b031e7a5234553c63b8c8d52fdbf5a311dcb278ba8",
+  "evaluation": "eac3fbeb21abc33640c5f1baeb2dbd881cc34e006634aad4db3f7252e3c4d552"
+}

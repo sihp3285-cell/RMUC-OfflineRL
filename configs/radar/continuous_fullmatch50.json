@@ -1,5 +1,5 @@
 {
-  "app": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-0.8.0-beta.2/app",
+  "app": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-1.0.0/app",
   "baseline": "/home/delphine/rm/arena_strategy_backup/strategy3_baseline.py",
   "lineup": {
     "1": 2711,
@@ -21,7 +21,7 @@
   "opponents": {
     "opus_guard": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/claude_opus55_xhigh_2027_adaptive_2772_guard/strategy.py",
     "opus_assault": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/claude_opus55_xhigh_2027_adaptive_2772_assault/strategy.py",
-    "trident": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/arena-0.8.0-beta.2/app/examples/gpt61_sol_max_2027/strategy.py",
+    "trident": "/home/delphine/rm/RMUC-OfflineRL-main/arena_ref/legacy-strategies/gpt61_sol_max_2027/strategy.py",
     "gemini38_2027_hunter": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/gemini38_2027_hunter/strategy.py",
     "step5_2027_echo": "/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/d91ddfa67455e2a4112dde6970f3f8b7f4af335aa42fd7f4df15a65b11715ed8/strategies/step5_2027_echo/strategy.py"
   },

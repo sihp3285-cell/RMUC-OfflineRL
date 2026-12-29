@@ -24,6 +24,7 @@ class PPOConfig:
     cond_ent_penalty: float = 0.
     mode_loss_scale: float = 1.
     critic_max_grad_norm: float = .5
+    balance_scope: str = "minibatch"
 
 
 class RunningReturnNormalizer(nn.Module):
@@ -89,11 +90,12 @@ def clipped_value_loss(values, old_values, returns, cfg, scale=1.):
     return loss.mean()
 
 
-def _minibatches(data, cfg):
+def _minibatches(data, cfg, *, shuffle=True):
     t, b = data["active"].shape
     length = min(t, cfg.chunk_len)
     device = data["active"].device
-    order = torch.randperm(math.ceil(t / length) * b, device=device)
+    size = math.ceil(t / length) * b
+    order = torch.randperm(size, device=device) if shuffle else torch.arange(size, device=device)
     offsets = torch.arange(length, device=device)[:, None]
     for ids in order.split(cfg.minibatch_chunks):
         start, batch = (ids // b) * length, ids % b
@@ -104,7 +106,23 @@ def _minibatches(data, cfg):
         yield chunk, data["hidden"][start, batch]
 
 
-def _entropy_balance(logits, logs, comp, decisions):
+@torch.no_grad()
+def _rollout_marginal(model, data, cfg):
+    """Epoch-start reference using the same recurrent starts and padding as PPO."""
+    total, n = None, 0
+    for chunk, h0 in _minibatches(data, cfg, shuffle=False):
+        valid = chunk["active"] & chunk["mode_dec"].bool()
+        if not valid.any():
+            continue
+        logits = model.forward_mdn(chunk["obs"], h0, chunk["privileged"], chunk["start"])[0]
+        probs = logits[valid].float().softmax(-1)
+        subtotal = probs.sum(0)
+        total = subtotal if total is None else total + subtotal
+        n += len(probs)
+    return total / n if n else None
+
+
+def _entropy_balance(logits, logs, comp, decisions, marginal=None):
     # At renewal integrate over the new component. At other ticks it is fixed.
     gaussian = (logs.float() + .5 * math.log(2 * math.pi * math.e)).sum(-1)
     entropy = gaussian.gather(-1, comp.long()[:, None]).squeeze(-1)
@@ -118,6 +136,12 @@ def _entropy_balance(logits, logs, comp, decisions):
     h_cond = -(pi * log_pi).sum(-1).mean()
     log_mean = log_pi.logsumexp(0) - math.log(len(log_pi))
     balance = math.log(log_pi.size(-1)) + (log_mean.exp() * log_mean).sum()
+    if marginal is not None:
+        # First-order KL tangent at epoch start. The constant gradient term
+        # vanishes on the simplex. Average local gradients by renewal count.
+        ref = marginal.detach()
+        slope = ref.clamp_min(torch.finfo(ref.dtype).tiny).log() + math.log(ref.numel())
+        balance = (pi.mean(0) * slope).sum()
     return entropy.mean(), balance, h_cond, pi.detach()
 
 
@@ -133,18 +157,28 @@ def ppo_update_step(model, optimizer, rollout, cfg, normalizer=None):
     Diagnostics are active-sample weighted. KL includes the rejected minibatch,
     grad_norm averages accepted updates only and is measured before clipping.
     """
+    if cfg.balance_scope not in ("minibatch", "rollout"):
+        raise ValueError("invalid balance_scope")
     if min(cfg.epochs, cfg.chunk_len, cfg.minibatch_chunks) < 1:
         raise ValueError("epochs and chunk sizes must be positive")
     device = next(model.parameters()).device
     keys = "obs privileged hidden start action comp mode_dec logp returns advantages old_values active"
+    options = getattr(model, "duration_credit", False)
+    if options:
+        from .options import option_advantages, option_loss
+        keys += " gate_lp old_pi option_target"
+        if model.learned_termination:
+            keys += " previous eligible terminate term_lp"
     data = {k: torch.as_tensor(rollout[k], device=device).detach() for k in keys.split()}
     mask = data["active"].bool()
     if mask.ndim != 2:
         raise ValueError("expected active [T,B]")
     for key, x in data.items():
-        vector = key in ("obs", "privileged", "hidden", "action")
+        vector = key in ("obs", "privileged", "hidden", "action", "old_pi")
         if x.ndim != 2 + vector or x.shape[:2] != mask.shape:
             raise ValueError(f"invalid rollout shape for {key}")
+    if options:
+        data["option_adv"] = option_advantages(model, data)
     stats = dict.fromkeys(("policy_loss", "value_loss", "raw_value_mse", "approx_kl",
                            "clip_frac", "entropy"), 0.)
     seen = updates = 0
@@ -163,26 +197,38 @@ def ppo_update_step(model, optimizer, rollout, cfg, normalizer=None):
     if normalizer is not None:
         normalizer.update(data["returns"], mask)
         scale = normalizer.std
+    twohot = getattr(model, "twohot_critic", False)
+    if twohot and cfg.clip_v is not None:
+        raise ValueError("Two-Hot CE requires clip_v=None")
     for _ in range(cfg.epochs):
+        marginal = _rollout_marginal(model, data, cfg) if cfg.balance_scope == "rollout" else None
         for chunk, h0 in _minibatches(data, cfg):
             active = chunk["active"]
             if not active.any():
                 continue
-            outputs = model.forward_mdn(chunk["obs"], h0, chunk["privileged"], chunk["start"])
+            outputs = model.forward_mdn(chunk["obs"], h0, chunk["privileged"], chunk["start"],
+                                        **({"return_bins": True} if twohot else {}))
             logits, mu, logs, values = (x[active] for x in outputs[:4])
             comp = chunk["comp"][active]
             decisions = chunk["mode_dec"][active].bool()
             lp = hierarchical_log_prob(logits, mu, logs, chunk["action"][active], comp, decisions,
-                                       mode_loss_scale=cfg.mode_loss_scale)
+                                       mode_loss_scale=1. if options else cfg.mode_loss_scale)
             diff = lp - chunk["logp"][active]
             ratio = diff.exp()
             kl = (diff.expm1() - diff).mean()
             clipped = ratio.clamp(1 - cfg.clip_eps, 1 + cfg.clip_eps)
             a = chunk["advantages"][active]
             policy = -torch.minimum(ratio * a, clipped * a).mean()
+            if options:
+                policy, diff = option_loss(model, chunk, active, logits, comp, decisions, lp, a, cfg)
+                kl = (diff.expm1() - diff).mean()
+                ratio = diff.exp()
             target = chunk["returns"][active]
-            value = clipped_value_loss(values, chunk["old_values"][active], target, cfg, scale)
-            entropy, balance, h_cond, pi = _entropy_balance(logits, logs, comp, decisions)
+            if twohot:
+                value = model.critic[-1].loss(outputs[5], chunk["returns"], active)
+            else:
+                value = clipped_value_loss(values, chunk["old_values"][active], target, cfg, scale)
+            entropy, balance, h_cond, pi = _entropy_balance(logits, logs, comp, decisions, marginal)
             if len(pi):
                 mode_count += len(pi)
                 pi_sum = pi_sum + pi.sum(0)

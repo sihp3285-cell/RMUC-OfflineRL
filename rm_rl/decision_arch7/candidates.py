@@ -46,6 +46,8 @@ def build_candidates_and_events(
     unified_guard: bool = False,
     forward_core_mode: bool = False,
     include_legacy_mdn: bool = True,
+    include_central_lock: bool = True,
+    highland_evade_mode: bool | str = False,
 ) -> tuple[StrategicWeights, list[Candidate], list[PreemptEvent]]:
     """Build complete candidate snapshot & urgent preemption events from pure protocol obs334."""
     tctx = extract_tactical_context(obs334)
@@ -98,8 +100,35 @@ def build_candidates_and_events(
             # Forward-Core Mode: proactively press across midline whenever healthy & not defending a lost outpost or 2v1 close pack!
             if not enemy_ctrl and hp >= 0.48 and not close_pack:
                 anchor_r -= 28.0
-            if bool(coord_ctx.get("in_lower_right_pocket")) and float(coord_ctx.get("local_dwell_s", 0.0)) >= 4.0:
-                anchor_r -= 22.0
+            if highland_evade_mode == "ambush_only":
+                if (
+                    n_close_7m == 0
+                    and not close_pack
+                    and (
+                        (float(coord_ctx.get("hp_drop_rate_ema", 0.0)) >= 0.22 and hp <= 0.75)
+                        or (now >= 40.0 and idle_no_enemy_s >= 10.0 and deep_turtle)
+                    )
+                ):
+                    anchor_r -= 24.0
+            else:
+                if bool(coord_ctx.get("in_lower_right_pocket")) and float(coord_ctx.get("local_dwell_s", 0.0)) >= 4.0:
+                    anchor_r -= 22.0
+                if highland_evade_mode == "ambush":
+                    if (
+                        n_close_7m == 0
+                        and not close_pack
+                        and (
+                            (float(coord_ctx.get("hp_drop_rate_ema", 0.0)) >= 0.20 and hp <= 0.80)
+                            or float(coord_ctx.get("local_dwell_s", 0.0)) >= 5.0
+                            or (idle_no_enemy_s >= 7.0 and deep_turtle)
+                        )
+                    ):
+                        anchor_r -= 24.0
+                elif highland_evade_mode and (
+                    (enemy_ctrl and hp >= 0.48 and not close_pack and n_close_7m == 0)
+                    or (float(coord_ctx.get("hp_drop_rate_ema", 0.0)) >= 0.22 and hp <= 0.78 and n_close_7m == 0)
+                ):
+                    anchor_r -= 24.0
         elif strict_rusher_guard:
             # v3 Precision Guard: NEVER discount anchor during active 7m winning gunfights!
             if bool(coord_ctx.get("in_lower_right_pocket")) and float(coord_ctx.get("hp_drop_rate_ema", 0.0)) >= 0.25 and hp <= 0.72:
@@ -187,34 +216,34 @@ def build_candidates_and_events(
         )
         candidates.extend((cand_sim2real, cand_turtle))
 
-    # 4. Bounded Early Outpost Defense: defend_central_lock
-    # Causal Law 3: Strong +Δ (+19.5 / +64.1) early under Sim2Real wolfpack/shadow,
-    # strictly NEGATIVE (-151.9) late-game (>105s) or on clean-link hunter -> hard Action Mask!
-    central_valid = bool(
-        central_route_ok
-        and enemy_ctrl
-        and not ally_cov
-        and link_degraded_ema >= 0.28
-        and now <= 105.0
-        and hp >= 0.55
-    )
-    cand_central = Candidate(
-        kind="defend_central_lock",
-        executor_id="central_lock",
-        target_zone="own_central",
-        route_bucket="central_direct",
-        eta_s=eta_central,
-        valid=central_valid,
-        p_succ=0.82,
-        r_succ=96.0 * weights.w_outpost if central_valid else 40.0,
-        time_cost=1.2 * eta_central,
-        extra_loss=14.0 if close_pack else 4.0,
-        abs_deadline_s=min(now + 26.0, 112.0) if central_valid else None,
-        fallback_kind="hold_anchor_8192",
-        meta={"required_hold_s": 10.0, "no_progress_s": 10.0},
-    )
-
-    candidates.append(cand_central)
+    if include_central_lock:
+        # 4. Bounded Early Outpost Defense: defend_central_lock
+        # Causal Law 3: Strong +Δ (+19.5 / +64.1) early under Sim2Real wolfpack/shadow,
+        # strictly NEGATIVE (-151.9) late-game (>105s) or on clean-link hunter -> hard Action Mask!
+        central_valid = bool(
+            central_route_ok
+            and enemy_ctrl
+            and not ally_cov
+            and link_degraded_ema >= 0.28
+            and now <= 105.0
+            and hp >= 0.55
+        )
+        cand_central = Candidate(
+            kind="defend_central_lock",
+            executor_id="central_lock",
+            target_zone="own_central",
+            route_bucket="central_direct",
+            eta_s=eta_central,
+            valid=central_valid,
+            p_succ=0.82,
+            r_succ=96.0 * weights.w_outpost if central_valid else 40.0,
+            time_cost=1.2 * eta_central,
+            extra_loss=14.0 if close_pack else 4.0,
+            abs_deadline_s=min(now + 26.0, 112.0) if central_valid else None,
+            fallback_kind="hold_anchor_8192",
+            meta={"required_hold_s": 10.0, "no_progress_s": 10.0},
+        )
+        candidates.append(cand_central)
 
     # 5 & 6 (v2 Ally-Coord Extension): Coordinated Forward Press + Anti-Pocket Reposition
     if coord_ctx is not None:
@@ -243,10 +272,42 @@ def build_candidates_and_events(
                     or n_close_7m == 0
                 )
             )
-            pocket_danger = (
-                (in_pocket and hp_drop_ema >= 0.20 and hp <= 0.78)
-                or (in_pocket and float(coord_ctx.get("local_dwell_s", 0.0)) >= 6.0 and n_close_7m == 0)
-            )
+            if highland_evade_mode == "ambush_only":
+                # 2773 Tunnel-Clean mode: NEVER abort full-HP lower-tunnel entry via legacy 2772 pocket dwell.
+                pocket_danger = bool(
+                    n_close_7m == 0
+                    and not close_pack
+                    and (
+                        (hp_drop_ema >= 0.22 and hp <= 0.75)
+                        or (now >= 40.0 and idle_no_enemy_s >= 10.0 and deep_turtle)
+                    )
+                )
+                if pocket_danger:
+                    press_trigger = False
+            else:
+                pocket_danger = (
+                    (in_pocket and hp_drop_ema >= 0.20 and hp <= 0.78)
+                    or (in_pocket and float(coord_ctx.get("local_dwell_s", 0.0)) >= 6.0 and n_close_7m == 0)
+                )
+                if highland_evade_mode == "ambush":
+                    ambush_trigger = bool(
+                        n_close_7m == 0
+                        and not close_pack
+                        and (
+                            (hp_drop_ema >= 0.20 and hp <= 0.80)
+                            or float(coord_ctx.get("local_dwell_s", 0.0)) >= 5.0
+                            or (idle_no_enemy_s >= 7.0 and deep_turtle)
+                        )
+                    )
+                    if ambush_trigger:
+                        pocket_danger = True
+                        press_trigger = False
+                elif highland_evade_mode:
+                    pocket_danger = bool(
+                        pocket_danger
+                        or (enemy_ctrl and hp >= 0.48 and not close_pack and n_close_7m == 0)
+                        or (hp_drop_ema >= 0.22 and hp <= 0.78 and n_close_7m == 0)
+                    )
             evade_valid = bool(hp >= 0.35 and not close_pack)
         elif strict_rusher_guard:
             press_valid = bool(

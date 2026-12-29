@@ -1,0 +1,31 @@
+{
+  "schema": "league_pool_2773_v5_astra_dev",
+  "created_date": "2026-12-29",
+  "sop_ref": "P2 Arena-1 v1.0.0 official Astra restricted development opponent (range-gated 7m/10m/14m + rune_blocked; NOT equivalent to stock Astra; Neon/Blitz remain frozen holdout)",
+  "base_pool": "configs/league/pool_2773_v4.json",
+  "parent_dev_pool": "configs/league/pool_2773_v4.json",
+  "opponent_sampling_weights": {
+    "official_v100_restricted_dev": 1.0
+  },
+  "teammate_sampling_policy": "Reference teammate for Arena-1 v1.0.0 restricted Astra dev verification.",
+  "opponents": [
+    {
+      "id": "gpt63_astra_persistent_restricted",
+      "tier": "official_v100_restricted_dev",
+      "kind": "official_v100_action_audited_restricted",
+      "source_path": "arena_ref/arena-1.0.0/app/examples/2027/gpt63_astra_persistent/strategy.py",
+      "sha256": "925adda0e3bb417c9a24156dfb2525c3794139f05748c1672c4129266716a1bc",
+      "profile": "Official Arena-1 v1.0.0 GPT63 Astra Persistent under action-layer asymmetric range gate (7m/10m/14m) and rune_blocked restriction; reported separately as restricted strategy."
+    }
+  ],
+  "teammates": [
+    {
+      "id": "strategy3_baseline",
+      "tier": "balanced",
+      "kind": "builtin_rule",
+      "source_path": "/home/delphine/rm/arena_strategy_backup/strategy3_baseline.py",
+      "sha256": "73e1d3de8fbecef2677287691b4c631c181948c782ef83ec6d9984657d37cf5e",
+      "profile": "Standard reference teammates."
+    }
+  ]
+}

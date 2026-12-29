@@ -1,4 +1,5 @@
 """Point geometry in canonical metres. Goal validity does not imply path clearance."""
+import math
 import numpy as np
 
 
@@ -55,3 +56,22 @@ def project_multi_route_goal(origin, raw_goal, planner=None, *, keep_central_dec
                 continue
         return point
     raise ValueError("planner has no valid goal")
+
+
+def project_deck_goal(origin, raw_goal, planner, *, scoped=False):
+    """Shared training/eval projection. Test the corrected endpoint, not the latent goal."""
+    goal = project_multi_route_goal(origin, raw_goal, planner, keep_central_deck=True)
+    if origin is None or planner is None:
+        return goal
+
+    def central(point):
+        return np.float32(11.2) <= np.float32(point[0]) <= np.float32(16.8) and (
+            np.float32(5.2) <= np.float32(point[1]) <= np.float32(9.8))
+
+    if scoped and not (central(origin) or central(goal)):
+        return goal
+    if math.dist(origin, goal) > 2.2 and not planner.segment(origin, goal):
+        wp = planner.waypoint(origin, goal, lookahead=3.6)
+        if wp is not None:
+            return np.asarray(wp, dtype=np.float32)
+    return goal

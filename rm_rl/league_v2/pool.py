@@ -56,7 +56,7 @@ def build_pool_v2_manifest(
         }
 
     realism_dir = ROOT / "rm_runs/realism_eval7_20261214/strategies"
-    trident_path = ROOT / "arena_ref/arena-0.8.0-beta.2/app/examples/gpt61_sol_max_2027/strategy.py"
+    trident_path = ROOT / "arena_ref/legacy-strategies/gpt61_sol_max_2027/strategy.py"
 
     opponents = [
         # Tier 1: Core Built-in Strong AIs (5)
@@ -124,6 +124,9 @@ def load_pool_v2(path: Path = DEFAULT_POOL_V2_PATH) -> dict[str, Any]:
 
 
 def resolve_strategy_path(source_path: str) -> str:
+    # Frozen manifests retain the original path. Resolve the identical archived script.
+    if source_path == "arena_ref/arena-0.8.0-beta.2/app/examples/gpt61_sol_max_2027/strategy.py":
+        source_path = "arena_ref/legacy-strategies/gpt61_sol_max_2027/strategy.py"
     p = Path(source_path)
     return str(p if p.is_absolute() else (ROOT / p).resolve())
 

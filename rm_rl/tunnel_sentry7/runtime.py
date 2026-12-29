@@ -1,4 +1,4 @@
-"""Isolated runtime loader for `arena_ref/arena-tunnel-sentry-v1/app` (2773 S27-T Folding Omni Sentry)."""
+"""Isolated runtime loader for `arena_ref/arena-tunnel-sentry-1.0.0/app` (2773 S27-T Folding Omni Sentry)."""
 from __future__ import annotations
 
 import os
@@ -7,11 +7,11 @@ import sys
 
 from rm_rl.continuous_tasks.common import ROOT
 
-TUNNEL_RUNTIME = (ROOT / "arena_ref/arena-tunnel-sentry-v1/app").resolve()
+TUNNEL_RUNTIME = (ROOT / "arena_ref/arena-tunnel-sentry-1.0.0/app").resolve()
 
 
 def setup_tunnel_runtime(c: dict | None = None) -> str:
-    """Bind current process strictly to `arena-tunnel-sentry-v1/app` (never mixing runtimes!)."""
+    """Bind current process strictly to `arena-tunnel-sentry-1.0.0/app` (never mixing runtimes!)."""
     path = str(TUNNEL_RUNTIME if c is None or "app" not in c else Path(c["app"]).resolve())
     if path != str(TUNNEL_RUNTIME):
         raise ValueError(f"Tunnel sentry runs require isolated runtime {TUNNEL_RUNTIME}, got {path}")

@@ -1,11 +1,12 @@
 """Tunnel-Capable Folding Omni Sentry (`2773 S27-T`) + Asymmetric Range (7m/10m/14m) Arena Env.
 
-Runs strictly inside isolated `arena_ref/arena-tunnel-sentry-v1/app`, keeping frozen
-`arena-specialist7-v1` (`2772`) completely untouched.
+Runs strictly inside isolated `arena_ref/arena-tunnel-sentry-1.0.0/app`, keeping frozen
+`arena-specialist7-1.0.0` (`2772`) completely untouched.
 """
 from __future__ import annotations
 
 from collections import Counter
+from copy import deepcopy
 import math
 from pathlib import Path
 import random
@@ -38,7 +39,7 @@ from .tunnel_planner import TunnelPlanner, install_tunnel_folding_drive
 
 
 def make_tunnel_config(base_cfg: dict[str, Any]) -> dict[str, Any]:
-    """Return a clean config copy pointed at `arena-tunnel-sentry-v1` with slot 7 = `2773`."""
+    """Return a clean config copy pointed at `arena-tunnel-sentry-1.0.0` with slot 7 = `2773`."""
     cfg = dict(base_cfg)
     cfg["app"] = str(TUNNEL_RUNTIME)
     lineup = dict(cfg.get("lineup", {}))
@@ -86,8 +87,17 @@ class TunnelAsymmetricArena(BaseEnv):
         paths = sorted(set([self.c["baseline"], *self.c["opponents"].values()]))
         if self.ally_path:
             paths = sorted(set([*paths, self.ally_path]))
+        from . import action_audit
+        profiles = {p: action_audit.profile(p) for p in paths}
         self.runners = {p: CheckedRunner(p, sdk) for p in paths}
-        for runner in self.runners.values():
+        for path, runner in self.runners.items():
+            if profiles[path] == "stock_case":
+                continue  # isolated case worker only, stock opponent
+            if profiles[path] == "action":
+                if not self.asymmetric_range:
+                    raise ValueError("Official example requires asymmetric audit")
+                action_audit.install(runner, ROLE_RANGE_M)
+                continue
             if self.asymmetric_range:
                 install_asymmetric_weapon_gate(runner.module, ROLE_RANGE_M)
             else:
@@ -100,9 +110,14 @@ class TunnelAsymmetricArena(BaseEnv):
         self.native_trace = []
         self.keep_native_trace = False
         self.last_native_state = None
-        if self.ally_path and "teammate" not in kwargs:
+        # A scheduled ally takes precedence over native.one's baseline default.
+        if self.ally_path:
             kwargs["teammate"] = self.ally_path
         row = super().reset(seed, side, phase, **kwargs)
+        if self.ally_path:
+            loaded = Path(self.ally.module.__file__).resolve()
+            if loaded != Path(self.ally_path).resolve():
+                raise RuntimeError(f"Scheduled ally {self.ally_path}, loaded {loaded}")
         if self.chassis_perturb:
             pert = SentryChassisPerturbation(side=side, seed=seed, speed_scale=0.86, lag_alpha=0.60)
             self.executor.module.drive = pert.wrap_drive(self.executor.module.drive)
@@ -162,13 +177,32 @@ class TunnelAsymmetricArena(BaseEnv):
             )
         return result
 
+    def _motion_recorder(self, frame, commands=None):
+        """Snapshot one endpoint in raw arena coordinates, without another engine read."""
+        robot = sentry(frame, self.side)
+        endpoint = dict(time=frame["time"], xy=[robot["x"], robot["y"]],
+                        alive=robot["alive"], contact=deepcopy(robot.get("contact", "unknown")))
+        if commands is None:
+            return {"after": endpoint}
+        cmd = commands[self.side]["7"]
+        return {"before": endpoint, "command": {
+            key: deepcopy(cmd.get(key)) for key in ("move", "brake", "transform")
+        }}
+
     def step(self, goal, trace=False):
         active = localization(self.features) is not None and value(self.features, "ally.7.alive") != 0
+        # Execution guard only. Do not add posture to the policy observation.
+        robot = sentry(self.frame, self.side)
+        self.command.active_2773 = bool(active and robot.get("model_slot") == 2773 and robot.get("alive"))
+        self.command.folded_2773 = bool(active and robot.get("model_slot") == 2773
+                                       and robot.get("alive") and robot.get("transform_progress", 0.) >= .99)
         row = super().step(goal, trace=trace)
         row["action_active"] = active
         row["decision_active"] = localization(self.features) is not None and value(self.features, "ally.7.alive") != 0
         if trace:
             row["trace"]["native_audit"] = self.native_trace[-1] if self.native_trace else None
+            for group in row["trace"].get("motion_groups", []):
+                group["displacement_m"] = math.dist(group["before"]["xy"], group["after"]["xy"])
         return row
 
     def summary(self):
@@ -177,4 +211,7 @@ class TunnelAsymmetricArena(BaseEnv):
             folded_s=round(float(self.native_stats.get("folded_s", 0.0)), 2),
             weapon_audit=dict(self.executor.module._specialist7_weapon_audit["counts"]),
         )
+        for role, runner in (("ally", self.ally), ("enemy", self.enemy)):
+            if hasattr(runner, "action_counts"):
+                s[role + "_action_audit"] = dict(runner.action_counts)
         return s

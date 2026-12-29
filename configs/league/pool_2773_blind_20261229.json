@@ -1,0 +1,145 @@
+{
+  "schema": "rmuc2027-league-pool-2773-blind-197",
+  "created_date": "2026-12-29",
+  "contract_ref": "docs/blind_197.md",
+  "seed_base": 41071000,
+  "opponent_sampling_weights": {
+    "blind_early_push": 0.25,
+    "blind_mid_transition": 0.25,
+    "blind_late_push": 0.25,
+    "blind_low_crossing": 0.25
+  },
+  "teammate_sampling_policy": "cyclic_balanced_4x3",
+  "opponents": [
+    {
+      "id": "blind_early_wedge_drive",
+      "tier": "blind_early_push",
+      "kind": "blind_197_unseen",
+      "source_path": "configs/league/strategies_blind_197/blind_early_wedge_drive.py",
+      "sha256": "abcd447612d930180a8eaba1895301eb8c85db36dfbf72f8e5c082dc284c97f3",
+      "profile": "Early V-wedge infantry push with trailing sentry support."
+    },
+    {
+      "id": "blind_mid_outpost_pivot",
+      "tier": "blind_mid_transition",
+      "kind": "blind_197_unseen",
+      "source_path": "configs/league/strategies_blind_197/blind_mid_outpost_pivot.py",
+      "sha256": "e7df1078c5fc398e0f07e032e2f74c47a0ea3f3e086694eac55ff06b9941acd6",
+      "profile": "Phase-gated midfield triangle pivoting to outpost siege >90s."
+    },
+    {
+      "id": "blind_late_economy_surge",
+      "tier": "blind_late_push",
+      "kind": "blind_197_unseen",
+      "source_path": "configs/league/strategies_blind_197/blind_late_economy_surge.py",
+      "sha256": "baf5080a375684912637616ed8890c3c884f7138e96d016a01bb9319ee22d9dd",
+      "profile": "Low-death conservation until 210s then all-in deep surge."
+    },
+    {
+      "id": "blind_def_layered_box",
+      "tier": "blind_low_crossing",
+      "kind": "blind_197_unseen",
+      "source_path": "configs/league/strategies_blind_197/blind_def_layered_box.py",
+      "sha256": "dcc96500a22c94216f241cea9bf1b81cf9afef1ad435139b253b027ad5b3093d",
+      "profile": "Own-half layered lateral screen with defense-posture sentry."
+    },
+    {
+      "id": "blind_mid_lane_mirror",
+      "tier": "blind_mid_transition",
+      "kind": "blind_197_unseen",
+      "source_path": "configs/league/strategies_blind_197/blind_mid_lane_mirror.py",
+      "sha256": "544b73aab580fd91a672804431003368e8ed45d6cbefb9432398df55929380ec",
+      "profile": "Mirrors enemy COM Y <80s then flips to weak-side counter-attack."
+    },
+    {
+      "id": "blind_late_attrition_breakout",
+      "tier": "blind_late_push",
+      "kind": "blind_197_unseen",
+      "source_path": "configs/league/strategies_blind_197/blind_late_attrition_breakout.py",
+      "sha256": "0415cffe91e52d208b565f0c887838f1bf97ca2b6d7c435fdf6876655efe26b6",
+      "profile": "48% HP safety cover until 180s then focused weakest-enemy breakout."
+    },
+    {
+      "id": "blind_def_outpost_citadel",
+      "tier": "blind_low_crossing",
+      "kind": "blind_197_unseen",
+      "source_path": "configs/league/strategies_blind_197/blind_def_outpost_citadel.py",
+      "sha256": "e9448151db7a4b153e24dab12bfed6fd8caa36ef22c329ad6fbf8e2fbf2244d9",
+      "profile": "Strict outpost citadel crossing <=15.5m only to finish <35% HP foes."
+    },
+    {
+      "id": "blind_early_split_overload",
+      "tier": "blind_early_push",
+      "kind": "blind_197_unseen",
+      "source_path": "configs/league/strategies_blind_197/blind_early_split_overload.py",
+      "sha256": "9df2598e08465954065426e46fa81aec6a7a976fbe9ff3434500b3bc5c819c89",
+      "profile": "Extreme upper/lower wing overload swapping every 50s with deck sentry."
+    },
+    {
+      "id": "blind_late_base_siege_swing",
+      "tier": "blind_late_push",
+      "kind": "blind_197_unseen",
+      "source_path": "configs/league/strategies_blind_197/blind_late_base_siege_swing.py",
+      "sha256": "8af392236d5d573eba7db46526649129de8248c93f200fa705e34e5d05149b40",
+      "profile": "Central/supply triangle until 200s then alternating deep siege swings."
+    },
+    {
+      "id": "blind_def_supply_counter_web",
+      "tier": "blind_low_crossing",
+      "kind": "blind_197_unseen",
+      "source_path": "configs/league/strategies_blind_197/blind_def_supply_counter_web.py",
+      "sha256": "ee3632504248d7faa57ffaebc454f56c6ff9f754538123fbd64b06f9ae77faef",
+      "profile": "Supply-corridor standoff kite web backing off <5.5m to win attrition."
+    },
+    {
+      "id": "blind_early_hero_escort",
+      "tier": "blind_early_push",
+      "kind": "blind_197_unseen",
+      "source_path": "configs/league/strategies_blind_197/blind_early_hero_escort.py",
+      "sha256": "278b87e10f86214f0ceb2a9e7513e50c39ac6b279a9b6115ce71fd82bf62847d",
+      "profile": "Escorts own heavy robot <90s then switches to asymmetric crossfire hunt."
+    },
+    {
+      "id": "blind_mid_heat_kite_wave",
+      "tier": "blind_mid_transition",
+      "kind": "blind_197_unseen",
+      "source_path": "configs/league/strategies_blind_197/blind_mid_heat_kite_wave.py",
+      "sha256": "a341b96854ec707a74bffcccb51d29ae767ce2172018de05ed58598f2e0532f2",
+      "profile": "Heat/HP-gated infantry relay accelerating forward after 100s."
+    }
+  ],
+  "teammates": [
+    {
+      "id": "blind_ally_tempo_escort",
+      "tier": "blind_tempo_escort",
+      "kind": "blind_197_unseen_ally",
+      "source_path": "configs/league/strategies_blind_197/blind_ally_tempo_escort.py",
+      "sha256": "b2b2b68f1e0f262de8b456e3d9174e94c0c55a71736cae79246b9cef311e9241",
+      "profile": "Syncs opposite-wing push with own sentry X depth."
+    },
+    {
+      "id": "blind_ally_mid_rotator",
+      "tier": "blind_mid_rotator",
+      "kind": "blind_197_unseen_ally",
+      "source_path": "configs/league/strategies_blind_197/blind_ally_mid_rotator.py",
+      "sha256": "015ca115e4d9ece3de687d01941baa98b9f3d43ff814fb04036fd8807356b8ba",
+      "profile": "Cycles upper/mid/lower midfield checkpoints every 45s."
+    },
+    {
+      "id": "blind_ally_late_closer",
+      "tier": "blind_late_closer",
+      "kind": "blind_197_unseen_ally",
+      "source_path": "configs/league/strategies_blind_197/blind_ally_late_closer.py",
+      "sha256": "e03b89d65a2614b201bed887dc56c86e00f9eefe1ebc80cd752693be383f0c89",
+      "profile": "Safe midfield preservation <180s then deep closing push."
+    },
+    {
+      "id": "blind_ally_defensive_screen",
+      "tier": "blind_defensive_hold",
+      "kind": "blind_197_unseen_ally",
+      "source_path": "configs/league/strategies_blind_197/blind_ally_defensive_screen.py",
+      "sha256": "d18e43596ff390b98639b665e51e883a0fdebd1fff2f0b390d1b9f8e56e6daf2",
+      "profile": "Own-half defensive screen intercepting enemy divers."
+    }
+  ]
+}

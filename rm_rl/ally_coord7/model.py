@@ -9,6 +9,7 @@ from rm_rl.continuous_scratch.model import SELF_X, SELF_Y, decode, decode_tensor
 from rm_rl.tactical_diversity7.mdn_head import MDN2DHead
 from rm_rl.tactical_diversity7.model import TacticalChasePolicy
 from rm_rl.waypoint.protocol27 import FIELD_INDEX
+from .peer_attention import PeerAttention, peer_mask
 from .features import COORD_FIELDS, MAX_AGE, OBS_DIM_374, PEERS
 
 SCHEMA = "ally_coord_mdn7_v1"
@@ -37,7 +38,8 @@ class AllyAwareMDNPolicy(TacticalChasePolicy):
     """Default relative-coordinate backbone. Dense 358 imports retain their own scale."""
     def __init__(self, grid, polygons, hidden=128, num_components=4, *,
                  dense=False, min_log_std=-3., max_log_std=-.4, privileged_dim=53,
-                 coord_mode="relative", critic_norm=False, gate_mlp=False):
+                 coord_mode="relative", critic_norm=False, gate_mlp=False, peer_attention=False, twohot_critic=False,
+                 option_value=False, learned_termination=False, duration_credit=False):
         super().__init__(grid, polygons, hidden)
         if coord_mode not in ("relative", "absolute"):
             raise ValueError(f"unknown coord_mode: {coord_mode}")
@@ -85,6 +87,29 @@ class AllyAwareMDNPolicy(TacticalChasePolicy):
             self.mdn.projection.bias[0] = 1.
             self.mdn.projection.bias.view(-1, 5)[:, 3:] = (min_log_std + max_log_std) / 2
 
+        self.option_value = option_value
+        self.learned_termination = learned_termination
+        self.duration_credit = duration_credit or option_value or learned_termination
+        with torch.random.fork_rng(devices=[]):
+            if option_value:
+                self.option_q = nn.Sequential(nn.Linear(374, 64), nn.Tanh(), nn.Linear(64, num_components))
+                nn.init.zeros_(self.option_q[-1].weight)
+                nn.init.zeros_(self.option_q[-1].bias)
+            if learned_termination:
+                self.termination = nn.Sequential(nn.Linear(374, 32), nn.Tanh(), nn.Linear(32, num_components))
+                nn.init.zeros_(self.termination[-1].weight)
+                nn.init.constant_(self.termination[-1].bias, -.2)
+        self.twohot_critic = twohot_critic
+        if twohot_critic:
+            from .offline_p3 import TwoHotValue
+            with torch.random.fork_rng(devices=[]):
+                self.critic[-1] = TwoHotValue(self.critic[-1].in_features)
+        self.peer_attention = bool(peer_attention)
+        if self.peer_attention:
+            # Do not shift random draws for existing transferred heads.
+            with torch.random.fork_rng(devices=[]):
+                self.peer_update = PeerAttention()
+
     def peer_relations(self, base334):
         outputs = []
         for slot in PEERS:
@@ -102,9 +127,12 @@ class AllyAwareMDNPolicy(TacticalChasePolicy):
             entity = torch.stack((dx, dy, dist, valid, x[..., ih] * hp_ok,
                                   hp_ok, alive, age), dim=-1)
             outputs.append(self.peer_entity(entity))
-        return torch.cat(outputs, -1)
+        peers = torch.cat(outputs, -1)
+        if self.peer_attention:
+            peers = self.peer_update(peers, peer_mask(base334))
+        return peers
 
-    def forward_mdn(self, obs, hidden, privileged=None, starts=None):
+    def forward_mdn(self, obs, hidden, privileged=None, starts=None, *, return_bins=False):
         if obs.ndim != 3 or obs.size(-1) != OBS_DIM_374:
             raise ValueError("expected [T,B,374]")
         t, b, _ = obs.shape
@@ -133,10 +161,17 @@ class AllyAwareMDNPolicy(TacticalChasePolicy):
             logits = self.mode_gate(states)
         if not self.dense:
             mu = mu + self.actor(states)[..., None, :2]
-        value = None
+        value = bins = None
         if privileged is not None:
-            value = self.critic(torch.cat((states.detach(), privileged), -1)).squeeze(-1)
-        return logits, mu, logs, value, h[0]
+            inputs = torch.cat((states.detach(), privileged.detach()), -1)
+            if self.twohot_critic:
+                head = self.critic[-1]
+                bins = head.head(self.critic[:-1](inputs))
+                value = head.decode(bins)
+            else:
+                value = self.critic(inputs).squeeze(-1)
+        outputs = logits, mu, logs, value, h[0]
+        return (*outputs, bins) if return_bins else outputs
 
     forward = forward_mdn
 
@@ -209,7 +244,8 @@ def save_ally_mdn_ckpt(path, model, config=None, signature="", **extra):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    torch.save(dict(**extra, schema=SCHEMA, state_dict=model.state_dict(),
+    torch.save(dict(**extra, option_value=model.option_value, learned_termination=model.learned_termination,
+                    duration_credit=model.duration_credit, twohot_critic=model.twohot_critic, peer_attention=model.peer_attention, schema=SCHEMA, state_dict=model.state_dict(),
                     polygons=model.polygons, hidden=model.hidden, dense=model.dense,
                     coord_mode=model.coord_mode, critic_norm=model.critic_norm, gate_mlp=model.gate_mlp,
                    privileged_dim=model.privileged_dim, num_components=model.num_components,
@@ -228,6 +264,11 @@ def load_ally_mdn_ckpt(path, device="cpu"):
                                coord_mode=payload.get("coord_mode", "relative"),
                                critic_norm=payload.get("critic_norm", False),
                                gate_mlp=payload.get("gate_mlp", False),
+                               option_value=payload.get("option_value", False),
+                               learned_termination=payload.get("learned_termination", False),
+                               duration_credit=payload.get("duration_credit", False),
+                               twohot_critic=payload.get("twohot_critic", False),
+                               peer_attention=payload.get("peer_attention", False),
                                **{k: payload[k] for k in keys})
     model.load_state_dict(state)
     return model.to(device).eval(), payload

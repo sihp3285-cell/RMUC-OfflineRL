@@ -17,7 +17,7 @@ def tensor_blob(value):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--ckpt", default="rm_runs/waypoint_cls24/best.pt")
-    parser.add_argument("--hold", default="/home/delphine/rm/arena-runtime/squashfs-root/resources/runtime/app/examples/claude_opus55_xhigh_2027_hold/strategy.py")
+    parser.add_argument("--hold", default=str(Path(__file__).resolve().parents[2] / "arena_ref/legacy-strategies/claude_opus55_xhigh_2027_hold/strategy.py"))
     parser.add_argument("--template", default="rm_rl/waypoint/arena_runtime_template.py")
     parser.add_argument("--out", default="/home/delphine/.config/Arena-1/workspaces/22/strategy.py")
     args = parser.parse_args()

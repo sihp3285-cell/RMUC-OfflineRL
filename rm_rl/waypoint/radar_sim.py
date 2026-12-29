@@ -36,8 +36,8 @@ from rm_rl.waypoint.action_space import validate as validate_actions
 from rm_rl.waypoint.observation import SCHEMAS, description, adapter as make_adapter, reader, field_index
 
 # Simulator and legacy strategy sources are intentionally versioned separately.
-APP = str(Path(__file__).resolve().parents[2] / 'arena_ref/arena-0.8.0-beta.2/app')
-LEGACY_STRATEGIES = '/home/delphine/rm/arena-runtime/squashfs-root/resources/runtime/app'
+APP = str(Path(__file__).resolve().parents[2] / 'arena_ref/arena-1.0.0/app')
+LEGACY_STRATEGIES = Path(__file__).resolve().parents[2] / 'arena_ref/legacy-strategies'
 TEACHER = '/home/delphine/.config/Arena-1/.arena_data/strategy-library/versions/17978d64f27265c1a3acc7c074f0802bb4b3ee349598428c87136c0e5255d72f/strategies/gpt61_2027_adaptive_2772/strategy.py'
 BASELINE = '/home/delphine/rm/arena_strategy_backup/strategy3_baseline.py'
 
@@ -369,7 +369,7 @@ def main():
     p.add_argument('--app', default=APP)
     p.add_argument('--teacher', default=TEACHER)
     p.add_argument('--baseline', default=BASELINE)
-    p.add_argument('--opponent', default=LEGACY_STRATEGIES + '/examples/claude_opus55_xhigh_2027_hold/strategy.py')
+    p.add_argument('--opponent', default=str(LEGACY_STRATEGIES / 'claude_opus55_xhigh_2027_hold/strategy.py'))
     p.add_argument('--ckpt', default='rm_runs/radar27_cls_v1/best.pt')
     p.add_argument('--modes', nargs='+', choices=('baseline', 'rule', 'radar', 'radar_hysteresis', 'teacher'), default=['radar_hysteresis'])
     p.add_argument('--observation-schema', choices=SCHEMAS, default=SCHEMA)

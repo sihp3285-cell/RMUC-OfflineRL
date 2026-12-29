@@ -10,11 +10,11 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'arena_ref'))
+sys.path.insert(0, str(ROOT / 'arena_ref/arena-1.0.0/app/rmuc_arena'))
 spec = importlib.util.spec_from_file_location('arena_strategy', ROOT / 'arena_ref/strategy.py')
 s = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(s)
-ARENA = json.loads((ROOT / 'arena_ref/arena.json').read_text())['map']
+ARENA = json.loads((ROOT / 'arena_ref/arena-1.0.0/app/config/rules.json').read_text())['maps']['rmuc2027']
 
 
 def fixture():

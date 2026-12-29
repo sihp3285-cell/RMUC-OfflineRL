@@ -270,7 +270,7 @@ def cjk():
 
 def arena_geometry():
     import sys
-    sys.path.insert(0, str(ROOT / 'arena_ref/arena-specialist7-v1/app'))
+    sys.path.insert(0, str(ROOT / 'arena_ref/arena-specialist7-1.0.0/app'))
     from rmuc_arena.engine import arena_map
     return arena_map('rmuc2027')
 

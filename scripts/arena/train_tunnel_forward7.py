@@ -1,7 +1,7 @@
 """GPU Online Recurrent Ally-Aware MDN-PPO Trainer for Team Tunnel-Capable Folding Omni Sentry (`2773 S27-T`).
 
 v3 Multi-Route Architecture (integrating Task E1-E3 + Task F1-F3):
-  - Isolated `arena-tunnel-sentry-v1` (`2773 S27-T`: omni 4.0 m/s chassis + 0.8s folding turret for 250mm tunnels)
+  - Isolated `arena-tunnel-sentry-1.0.0` (`2773 S27-T`: omni 4.0 m/s chassis + 0.8s folding turret for 250mm tunnels)
   - Asymmetric Realistic Weapon Ranges (Sentry 7m / Infantry 10m / Hero 42mm 14m) + 25% Sim2Real perturbations
   - 26-Opponent League (`pool_2773_v2.json`: all 24 League v2 opponents + `tunnel_camper_ambush` & `tunnel_split_blocker`)
   - F1 `ppo_core.py`: Exact `-MI` optimization (`bal_coef == cond_ent_penalty`, `cat_ent_coef=0`), `mode_loss_scale`,
@@ -33,12 +33,11 @@ import torch
 from rm_rl.ally_coord7.features import SpatialTelemetryTracker, extract_coord_context
 from rm_rl.ally_coord7.model import (
     AllyAwareMDNPolicy,
-    FIELD_MAX,
-    FIELD_MIN,
     decode_action,
-    migrate_from_chase_or_mdn,
     save_ally_mdn_ckpt,
 )
+from rm_rl.ally_coord7.transfer import TransferSpec, build_transferred_policy, provenance
+from rm_rl.ally_coord7.schedule import AdaptivePPOScheduler
 from rm_rl.ally_coord7.ppo_core import (
     PPOConfig,
     RunningReturnNormalizer,
@@ -54,7 +53,7 @@ from rm_rl.league_v2.pool import load_pool_v2, resolve_strategy_path
 from rm_rl.radar_link_sim.profiles import scenario
 from rm_rl.radar_link_sim.transport import LinkAdapter
 from rm_rl.tactical_diversity7.features import CANONICAL_OWN_CENTRAL, extract_tactical_context
-from rm_rl.tunnel_sentry7.corridor import project_multi_route_goal
+from rm_rl.tunnel_sentry7.corridor import project_deck_goal
 from rm_rl.tunnel_sentry7.env import TunnelAsymmetricArena, project_tunnel_safe_goal
 from rm_rl.tunnel_sentry7.runtime import TUNNEL_RUNTIME
 from rm_rl.tunnel_sentry7.tunnel_planner import TunnelPlanner
@@ -280,10 +279,11 @@ class TunnelForwardLeagueEnv(TunnelAsymmetricArena):
     ):
         slim_cfg = dict(base_cfg, opponents={})
         super().__init__(slim_cfg, chassis_perturb=False, ally_path=None, asymmetric_range=True)
+        self.scoped = base_cfg.get("projection_mode", "waypoint") == "scoped"
         self.pool = pool
         self.keep_central_deck = bool(keep_central_deck)
         self.coord_mode = str(coord_mode)
-        self.league_rng = random.Random(20261224 + seed_offset * 7919)
+        self.league_rng = random.Random(base_cfg.get("train_seed", DEFAULT_TRAIN_SEED) + seed_offset * 7919)
         self.tracker = SpatialTelemetryTracker()
         self.prev_goal: np.ndarray | None = None
         self.last_obs334: np.ndarray | None = None
@@ -345,17 +345,7 @@ class TunnelForwardLeagueEnv(TunnelAsymmetricArena):
         # Task F3: synchronized decode_action matching AllyCoordMDNController!
         raw_goal = decode_action(np.asarray(action_2d, dtype=np.float32), self.last_obs334, coord_mode=self.coord_mode)
         if self.keep_central_deck:
-            goal = project_multi_route_goal(origin, raw_goal, self.planner, keep_central_deck=True)
-            # Route smoothly via ramps onto Central Highland Deck when direct line hits a vertical kerb!
-            if (
-                origin is not None
-                and self.planner is not None
-                and math.dist(origin, goal) > 2.2
-                and not self.planner.segment(origin, goal)
-            ):
-                wp = self.planner.waypoint(origin, goal, lookahead=3.6)
-                if wp is not None:
-                    goal = np.asarray(wp, dtype=np.float32)
+            goal = project_deck_goal(origin, raw_goal, self.planner, scoped=self.scoped)
         else:
             goal = project_tunnel_safe_goal(origin, raw_goal, self.planner)
 
@@ -378,7 +368,7 @@ class TunnelForwardLeagueEnv(TunnelAsymmetricArena):
             "reward": rew,
             "done": bool(row["done"]),
             "truncated": bool(row.get("truncated", False)),
-            "action_active": 1.0 if row["decision_active"] else 0.0,
+            "action_active": float(row["action_active"]),
             "x": float(curr_ctx["x"]),
             "y": float(curr_ctx["y"]),
             "in_pocket": bool(curr_ctx["in_lower_right_pocket"]),
@@ -388,6 +378,32 @@ class TunnelForwardLeagueEnv(TunnelAsymmetricArena):
             "in_deck": float(parts["in_deck"]),
             "over_deep": float(parts["over_deep"]),
         }
+
+
+DEFAULT_TRAIN_SEED = 20261224
+
+
+def ramp_penalty(coef, completed_updates, ramp_updates):
+    return coef if not ramp_updates else coef * min(1., completed_updates / ramp_updates)
+
+
+def episode_seed(base_cfg, serial):
+    """Keep the historical progression. Other seeds use a different residue mod 239."""
+    train_seed = base_cfg.get("train_seed", DEFAULT_TRAIN_SEED)
+    offset = 0
+    if train_seed != DEFAULT_TRAIN_SEED:
+        # Bounded positive block offset, independent of worker count.
+        offset = 239 * (1 + train_seed % 4000000) + 1 + train_seed % 238
+    return int(base_cfg["train_seed_start"]) + 2800000 + offset + 239 * serial
+
+
+def _attach_reset(transition, initial):
+    """Only next policy inputs come from the new episode; preserve terminal telemetry."""
+    result = transition.copy()
+    for key in ("obs", "privileged", "rnn_reset"):
+        result["terminal_reset" if key == "rnn_reset" else "terminal_" + key] = transition[key]
+        result[key] = initial[key]
+    return result
 
 
 def _worker(
@@ -409,7 +425,7 @@ def _worker(
         serial = count * num_workers + worker_idx
         count += 1
         side = ("red", "blue")[(count + worker_idx) % 2]
-        seed = int(base_cfg["train_seed_start"]) + 2800000 + 239 * serial
+        seed = episode_seed(base_cfg, serial)
         return env.reset_league(seed=seed, side=side, horizon=horizon_s)
 
     try:
@@ -427,12 +443,7 @@ def _worker(
                 break
             row = env.step_action(payload)
             if row["done"]:
-                row.update(
-                    terminal_obs=row["obs"],
-                    terminal_privileged=row["privileged"],
-                    terminal_reset=row["rnn_reset"],
-                )
-                row.update(reset_ep())
+                row = _attach_reset(row, reset_ep())
             pipe.send({"ok": True, "value": row})
     except EOFError:
         pass
@@ -503,13 +514,6 @@ class ParallelTunnelPool:
             p.close()
 
 
-def _xy_to_abs_latent(x: float, y: float) -> tuple[float, float]:
-    """Inverse of `decode_action(..., coord_mode='absolute')`: lo + (hi - lo) * (tanh(z) + 1) / 2."""
-    ux = max(-0.98, min(0.98, 2.0 * (x - FIELD_MIN[0]) / (FIELD_MAX[0] - FIELD_MIN[0]) - 1.0))
-    uy = max(-0.98, min(0.98, 2.0 * (y - FIELD_MIN[1]) / (FIELD_MAX[1] - FIELD_MIN[1]) - 1.0))
-    return math.atanh(ux), math.atanh(uy)
-
-
 def build_v3_multiroute_model(
     src_ckpt: Path,
     *,
@@ -517,70 +521,19 @@ def build_v3_multiroute_model(
     critic_norm: bool = True,
     gate_mlp: bool = True,
     num_components: int = 4,
+    init_seed: int = 0,
+    reset_coord: bool = True,
+    peer_attention: bool = False,
+    twohot_critic: bool = False,
+    duration_credit=False, option_value=False, learned_termination=False,
 ) -> AllyAwareMDNPolicy:
-    """Build F2-upgraded AllyAwareMDNPolicy inheriting pretrained perception + GRU from `src_ckpt`."""
-    legacy, _ = migrate_from_chase_or_mdn(src_ckpt, num_components=num_components)
-    model = AllyAwareMDNPolicy(
-        legacy.map_grid[0].clone(),
-        legacy.polygons,
-        hidden=legacy.hidden,
-        num_components=num_components,
-        dense=legacy.dense,
-        min_log_std=-2.8,
-        max_log_std=-0.35,
-        privileged_dim=legacy.privileged_dim,
-        coord_mode=coord_mode,
-        critic_norm=critic_norm,
-        gate_mlp=gate_mlp,
-    )
-    # Copy all matching pretrained perception, entity, map, and GRU weights cleanly
-    src_sd = legacy.state_dict()
-    dst_sd = model.state_dict()
-    for k, v in src_sd.items():
-        if k in dst_sd and dst_sd[k].shape == v.shape and not k.startswith(("critic.", "mdn.")):
-            dst_sd[k] = v.clone()
-    model.load_state_dict(dst_sd)
-
-    with torch.no_grad():
-        torch.nn.init.normal_(model.coord.weight, mean=0.0, std=0.03)
-        torch.nn.init.normal_(model.peer_entity[2].weight, mean=0.0, std=0.03)
-        # CRITICAL (gpt6.3astra F2 note): zero legacy relative `actor` residual when using absolute coords!
-        if coord_mode == "absolute" and hasattr(model, "actor"):
-            model.actor.weight.zero_()
-            model.actor.bias.zero_()
-
-        bias = model.mdn.projection.bias.view(model.num_components, 5)
-        w = model.mdn.projection.weight.view(model.num_components, 5, model.hidden)
-        torch.nn.init.normal_(w[:, 1:3, :], mean=0.0, std=0.04)
-        bias[:, 3:].fill_(-1.15)  # Initial latent std ~ 0.32 -> ~3-4m exploration radius around each anchor
-
-        if coord_mode == "absolute":
-            # 4 physically grounded absolute field anchors (zero x=0 / x=28 wall-contraction!):
-            #   Mode 0: (18.0,  1.8) -> Lower Tunnel Exit / South Flank Blitz
-            #   Mode 1: (18.0, 13.2) -> Upper Tunnel Exit / North Flank Blitz
-            #   Mode 2: (14.2,  7.5) -> Central Highland Deck / Midfield Control
-            #   Mode 3: (10.8,  7.5) -> Own Mid-Defensive Pivot / Anti-Hero Cover & Retreat Staging
-            anchors_xy = [(18.0, 1.8), (18.0, 13.2), (14.2, 7.5), (10.8, 7.5)]
-            for k, (ax, ay) in enumerate(anchors_xy[: model.num_components]):
-                zx, zy = _xy_to_abs_latent(ax, ay)
-                bias[k, 1] = zx
-                bias[k, 2] = zy
-        else:
-            priors = [(0.18, -0.45), (0.18, 0.45), (0.12, 0.00), (-0.32, 0.00)]
-            for k, (dx, dy) in enumerate(priors[: model.num_components]):
-                bias[k, 1] = dx
-                bias[k, 2] = dy
-
-        # Break symmetry cleanly in `mode_gate` so MI has non-zero gradient from step 0!
-        if gate_mlp and hasattr(model, "mode_gate"):
-            torch.nn.init.orthogonal_(model.mode_gate[0].weight, gain=1.0)
-            model.mode_gate[0].bias.zero_()
-            torch.nn.init.normal_(model.mode_gate[2].weight, mean=0.0, std=0.12)
-            model.mode_gate[2].bias.zero_()
-        else:
-            bias[:, 0].zero_()
-            torch.nn.init.normal_(w[:, 0, :], mean=0.0, std=0.08)
-
+    """Compatibility wrapper for callers expecting a single model."""
+    spec = TransferSpec(coord_mode=coord_mode, critic_norm=critic_norm, gate_mlp=gate_mlp,
+                        num_components=num_components, reset_coord=reset_coord, peer_attention=peer_attention,
+                        twohot_critic=twohot_critic, duration_credit=duration_credit,
+                        option_value=option_value, learned_termination=learned_termination)
+    model, report = build_transferred_policy(src_ckpt, spec, init_seed)
+    model.transfer_report = report
     return model
 
 
@@ -667,6 +620,11 @@ def main():
     parser.add_argument("--mode-hold-ticks", type=int, default=12)
     parser.add_argument("--lr", type=float, default=1.2e-4)
     parser.add_argument("--bal-coef", type=float, default=0.05)
+    parser.add_argument("--duration-credit", action="store_true")
+    parser.add_argument("--option-value", action="store_true")
+    parser.add_argument("--learned-termination", action="store_true")
+    parser.add_argument("--twohot-critic", action="store_true")
+    parser.add_argument("--cond-ramp-updates", type=int, default=0)
     parser.add_argument("--cond-ent-penalty", type=float, default=0.05)
     parser.add_argument("--cat-ent-coef", type=float, default=0.0)
     parser.add_argument("--mode-loss-scale", type=float, default=2.0)
@@ -674,27 +632,46 @@ def main():
     parser.add_argument("--ent-min-scale", type=float, default=0.25)
     parser.add_argument("--clip-eps", type=float, default=0.18)
     parser.add_argument("--clip-v", type=float, default=0.50)
+    parser.add_argument("--train-seed", type=int, default=DEFAULT_TRAIN_SEED)
+    parser.add_argument("--peer-attention", action="store_true")
+    parser.add_argument("--init-seed", type=int, default=0)
+    parser.add_argument("--projection-mode", choices=("waypoint", "scoped"), default="waypoint")
+    parser.add_argument("--balance-scope", choices=("minibatch", "rollout"), default="minibatch")
+    parser.add_argument("--ppo-schedule", choices=("fixed", "adaptive"), default="fixed")
     parser.add_argument("--target-kl", type=float, default=0.028)
     parser.add_argument("--chunk-len", type=int, default=32)
     parser.add_argument("--minibatch-chunks", type=int, default=8)
     parser.add_argument("--no-central-deck", action="store_true")
     args = parser.parse_args()
 
+    args.duration_credit |= args.option_value or args.learned_termination
+    if args.learned_termination and args.mode_hold_ticks <= 3:
+        parser.error("termination requires hold > 3")
+    if args.cond_ramp_updates < 0 or (args.twohot_critic and args.peer_attention):
+        parser.error("require nonnegative ramp and separate network ablations")
+    if args.twohot_critic:
+        args.clip_v = None
+    if not 0 <= args.train_seed < 2**32:
+        parser.error("--train-seed must fit uint32")
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA GPU required!")
 
     out_root = args.out.resolve()
     out_root.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(1)
-    random.seed(20261224)
-    np.random.seed(20261224)
-    torch.manual_seed(20261224)
-    torch.cuda.manual_seed_all(20261224)
+    random.seed(args.train_seed)
+    np.random.seed(args.train_seed)
+    torch.manual_seed(args.train_seed)
+    torch.cuda.manual_seed_all(args.train_seed)
 
     base_cfg = json.loads((ROOT / "configs/radar/adaptive_cross7_engineering_fresh_v1.json").read_text(encoding="utf-8"))
     pool_cfg, pool_path = load_training_pool(args.pool)
     src_ckpt = args.source_ckpt or Path(base_cfg["chase"])
     keep_deck = not bool(args.no_central_deck)
+    if not keep_deck and args.projection_mode == "scoped":
+        parser.error("scoped requires central deck")
+    base_cfg["projection_mode"] = args.projection_mode
+    base_cfg["train_seed"] = args.train_seed
 
     model = build_v3_multiroute_model(
         src_ckpt,
@@ -702,7 +679,26 @@ def main():
         critic_norm=True,
         gate_mlp=True,
         num_components=4,
+        init_seed=args.init_seed, peer_attention=args.peer_attention, twohot_critic=args.twohot_critic,
+        duration_credit=args.duration_credit, option_value=args.option_value,
+        learned_termination=args.learned_termination,
     ).cuda()
+    scheduler = AdaptivePPOScheduler(args.ppo_schedule, args.target_kl)
+    metadata = provenance(pool_path, model.transfer_report)
+    metadata["arena_files"] = {name: digest(TUNNEL_RUNTIME / name) for name in (
+        "simulation/target/release/rmuc-sim", "config/rules.json", "rmuc_arena/sdk.py"
+    )}
+    experiment = dict(projection_mode=args.projection_mode, balance_scope=args.balance_scope,
+                      mask_semantics="pre_action_v1")
+    experiment.update(train_seed=args.train_seed, init_seed=args.init_seed,
+                      first_episode_seed=episode_seed(base_cfg, 0))
+    experiment.update(cond_ramp_updates=args.cond_ramp_updates, effective_clip_v=args.clip_v)
+    metadata.update(duration_credit=args.duration_credit, option_value=args.option_value,
+                    learned_termination=args.learned_termination, mode_hold_ticks=args.mode_hold_ticks)
+    metadata["twohot_critic"] = args.twohot_critic
+    metadata["peer_attention"] = args.peer_attention
+    metadata.update(experiment)
+    metadata["corridor_sha256"] = hashlib.sha256((ROOT / "rm_rl/tunnel_sentry7/corridor.py").read_bytes()).hexdigest()
     return_normalizer = RunningReturnNormalizer(min_std=1.0).cuda()
 
     fast_params, base_params, critic_params = [], [], []
@@ -711,7 +707,7 @@ def main():
             continue
         if name.startswith("critic."):
             critic_params.append(p)
-        elif name.startswith(("mdn.", "mode_gate.", "peer_entity.", "coord.", "encoder.tactical.")):
+        elif name.startswith(("mdn.", "option_q.", "termination.", "mode_gate.", "peer_entity.", "peer_update.", "coord.", "encoder.tactical.")):
             fast_params.append(p)
         elif args.coord_mode == "absolute" and name.startswith("actor."):
             p.requires_grad_(False)  # Keep zeroed legacy relative residual frozen!
@@ -738,6 +734,8 @@ def main():
                 "rules_sha": digest(TUNNEL_RUNTIME / "config/rules.json"),
                 "src": digest(src_ckpt),
                 "pool": digest(pool_path),
+                "provenance": metadata,
+                "scheduler": scheduler.state_dict(),
                 "lr": args.lr,
                 "steps": args.ppo_steps,
                 "bal_coef": args.bal_coef,
@@ -751,6 +749,9 @@ def main():
         out_root / "manifest.json",
         {
             "signature": sig,
+            **experiment,
+            "peer_attention": args.peer_attention,
+            "twohot_critic": args.twohot_critic,
             "schema": "tunnel_multiroute7_v3",
             "sentry_model": "2773 S27-T Team Folding Omni Sentry",
             "coord_mode": args.coord_mode,
@@ -761,6 +762,8 @@ def main():
             "role_ranges_m": ROLE_RANGE_M,
             "gpu": torch.cuda.get_device_name(0),
             "pool_path": str(pool_path),
+            "provenance": metadata,
+            "scheduler": scheduler.state_dict(),
             "opponents": len(pool_cfg["opponents"]),
             "teammates": len(pool_cfg["teammates"]),
             "source_ckpt": str(src_ckpt),
@@ -828,6 +831,10 @@ def main():
                 )
             }
 
+            if args.duration_credit:
+                roll.update(gate_lp=[], old_pi=[])
+            if args.learned_termination:
+                roll.update(previous=[], eligible=[], terminate=[], term_lp=[])
             for _ in range(rollout_len):
                 obs = np.stack([r["obs"] for r in rows])
                 priv = np.stack([r["privileged"] for r in rows])
@@ -840,11 +847,25 @@ def main():
                         torch.from_numpy(priv)[None],
                         torch.from_numpy(starts)[None],
                     )
+                    if args.learned_termination:
+                        from rm_rl.ally_coord7.options import termination_logits
+                        eligible = (mode_dec == 0) & (hold_left <= mode_hold_ticks - 3)
+                        beta = termination_logits(shadow, torch.from_numpy(obs), active_comp)
+                        dist = torch.distributions.Bernoulli(logits=beta)
+                        terminate = dist.sample() * torch.from_numpy(eligible)
+                        roll["previous"].append(active_comp.numpy().copy())
+                        roll["eligible"].append(eligible)
+                        roll["terminate"].append(terminate.numpy())
+                        roll["term_lp"].append(dist.log_prob(terminate).numpy())
+                        mode_dec = np.maximum(mode_dec, terminate.numpy())
                     sampled_comp = torch.distributions.Categorical(logits=pi_l[0].float()).sample()
                     dec_bool = torch.from_numpy(mode_dec > 0.5)
                     active_comp = torch.where(dec_bool, sampled_comp, active_comp)
                     hold_left = np.where(mode_dec > 0.5, mode_hold_ticks, hold_left) - 1
 
+                    if args.duration_credit:
+                        roll["old_pi"].append(pi_l[0].softmax(-1).numpy())
+                        roll["gate_lp"].append(pi_l[0].log_softmax(-1).gather(1, active_comp[:,None])[:,0].numpy())
                     idx_2 = active_comp[:, None, None].expand(workers, 1, 2)
                     mu_k = mu[0].gather(1, idx_2).squeeze(1)
                     std_k = lstd[0].gather(1, idx_2).squeeze(1).exp()
@@ -901,6 +922,11 @@ def main():
             raw_adv, returns = advantages(
                 roll_np["reward"], roll_np["value"], roll_np["done"], bootstrap[0].numpy(), gamma, gae_lam
             )
+            if args.duration_credit:
+                from rm_rl.ally_coord7.options import option_targets
+                boot = bootstrap[0].numpy().copy()
+                boot[[bool(r["rnn_reset"]) for r in rows]] = 0.
+                roll_np["option_target"] = option_targets(roll_np, boot, gamma)
             act_mask = roll_np["active"] > 0.5
 
             obs_t = torch.as_tensor(roll_np["obs"], device="cuda")
@@ -915,10 +941,17 @@ def main():
             model.train()
             if critic_only:
                 return_normalizer.update(ret_t, mask_t)
-                v_losses = []
+                v_losses, raw_errors = [], []
                 for _ in range(10):
-                    _, _, _, val, _ = model.forward_mdn(obs_t, h0_t, priv_t, start_t)
-                    v_loss = 0.5 * ((val - ret_t).square() * mask_t).sum() / denom
+                    _, _, _, val, _, bins = model.forward_mdn(obs_t, h0_t, priv_t, start_t, return_bins=True)
+                    if args.twohot_critic:
+                        valid = mask_t.bool()
+                        if not valid.any():
+                            break
+                        v_loss = model.critic[-1].loss(bins, ret_t, valid)
+                        raw_errors.append(float((val.detach()[valid] - ret_t[valid]).square().mean()))
+                    else:
+                        v_loss = 0.5 * ((val - ret_t).square() * mask_t).sum() / denom
                     critic_opt.zero_grad(set_to_none=True)
                     v_loss.backward()
                     torch.nn.utils.clip_grad_norm_(model.critic.parameters(), 1.0)
@@ -926,7 +959,7 @@ def main():
                     v_losses.append(float(v_loss.detach()))
                 ppo_stats = {
                     "value_loss": float(fmean(v_losses)) if v_losses else 0.0,
-                    "raw_value_mse": float(fmean(v_losses) * 2.0) if v_losses else 0.0,
+                    "raw_value_mse": fmean(raw_errors) if raw_errors else (float(fmean(v_losses) * 2.0) if v_losses else 0.0),
                     "approx_kl": 0.0,
                     "clip_frac": 0.0,
                     "actor_grad_norm": 0.0,
@@ -939,29 +972,34 @@ def main():
             else:
                 prog = min(1.0, max(0.0, (steps - critic_warmup) / max(1, total_steps - critic_warmup)))
                 decay = 0.25 + 0.75 * 0.5 * (1.0 + math.cos(math.pi * prog))
-                ppo_opt.param_groups[0]["lr"] = args.lr * 0.35 * decay
-                ppo_opt.param_groups[1]["lr"] = args.lr * decay
-                ppo_opt.param_groups[2]["lr"] = args.lr * 3.5 * decay
                 ent_now = args.ent_coef * (args.ent_min_scale + (1.0 - args.ent_min_scale) * 0.5 * (1.0 + math.cos(math.pi * prog)))
+                lr, ent_now, bal, cond = scheduler.values(
+                    args.lr, ent_now, args.bal_coef, args.cond_ent_penalty)
+                ppo_opt.param_groups[0]["lr"] = lr * 0.35 * decay
+                ppo_opt.param_groups[1]["lr"] = lr * decay
+                ppo_opt.param_groups[2]["lr"] = lr * 3.5 * decay
+                cond = ramp_penalty(cond, (steps - critic_warmup) // batch_steps, args.cond_ramp_updates)
                 ppo_cfg = PPOConfig(
+                    balance_scope=args.balance_scope,
                     epochs=4,
                     chunk_len=int(args.chunk_len),
                     minibatch_chunks=int(args.minibatch_chunks),
                     clip_eps=float(args.clip_eps),
-                    clip_v=float(args.clip_v),
+                    clip_v=args.clip_v,
                     huber_delta=1.0,
                     value_coef=0.5,
                     ent_coef=float(ent_now),
-                    bal_coef=float(args.bal_coef),
+                    bal_coef=float(bal),
                     max_grad_norm=0.5,
                     target_kl=float(args.target_kl),
                     cat_ent_coef=float(args.cat_ent_coef),
-                    cond_ent_penalty=float(args.cond_ent_penalty),
+                    cond_ent_penalty=float(cond),
                     mode_loss_scale=float(args.mode_loss_scale),
                     critic_max_grad_norm=0.5,
                 )
                 ppo_batch = dict(roll_np, returns=returns, advantages=raw_adv, old_values=roll_np["value"])
                 ppo_stats = ppo_update_step(model, ppo_opt, ppo_batch, ppo_cfg, normalizer=return_normalizer)
+                scheduler.step(ppo_stats)
 
             diag = compute_mdn_and_critic_diagnostics(model, obs_t, h0_t, start_t, mask_t, mdec_t, roll_np, returns)
 
@@ -1025,6 +1063,17 @@ def main():
                 "p90_x": p90_x,
                 "lanes_lo_mid_up": list(lo_u),
             }
+            row_log["effective_cond_penalty"] = None if critic_only else float(cond)
+            if args.duration_credit:
+                renew = act_mask & (roll_np["mode_dec"] > .5)
+                row_log["renewal_counts"] = np.bincount(roll_np["comp"][renew], minlength=4).tolist()
+                row_log["mean_option_target"] = []
+                for mode in range(4):
+                    targets = roll_np["option_target"][renew & (roll_np["comp"] == mode)]
+                    row_log["mean_option_target"].append(float(targets.mean()) if targets.size else None)
+            if args.learned_termination:
+                row_log["eligible"] = int(roll_np["eligible"][act_mask].sum())
+                row_log["early_renewals"] = int(roll_np["terminate"][act_mask].sum())
             logs.append(row_log)
             print(
                 f"[V3-2773] step={steps:5d}/{total_steps} ({row_log['elapsed_s']:5.0f}s) "
@@ -1043,14 +1092,14 @@ def main():
                     steps=steps, mode_hold_ticks=mode_hold_ticks, ema_reward=round(ema_rew, 4),
                     det_comp=diag["det_comp"], mode_mi=diag["mode_mi"], enemy_half_pct=eh_pct,
                     deck_pct=dk_pct, pocket_pct=pk_pct, sentry_model=2773, keep_central_deck=keep_deck,
-                    return_normalizer_state=_norm_state_cpu(),
+                    return_normalizer_state=_norm_state_cpu(), provenance=metadata, scheduler_state=scheduler.state_dict(), **experiment,
                 )
             if steps in (batch_steps * 20, batch_steps * 30):
                 save_ally_mdn_ckpt(
                     out_root / f"tunnel_forward_step{steps}.pt", model, base_cfg, sig,
                     steps=steps, mode_hold_ticks=mode_hold_ticks, ema_reward=round(ema_rew or 0.0, 4),
                     det_comp=diag["det_comp"], mode_mi=diag["mode_mi"], sentry_model=2773,
-                    keep_central_deck=keep_deck, return_normalizer_state=_norm_state_cpu(),
+                    keep_central_deck=keep_deck, return_normalizer_state=_norm_state_cpu(), provenance=metadata, scheduler_state=scheduler.state_dict(), **experiment,
                 )
             best_ema_json = None if not math.isfinite(best_ema) else round(best_ema, 4)
             write(out_root / "progress.json", {"steps": steps, "wall_s": round(time.monotonic() - t0, 1), "best_ema": best_ema_json, "logs": logs})
@@ -1062,14 +1111,14 @@ def main():
         steps=steps, mode_hold_ticks=mode_hold_ticks, ema_reward=round(ema_rew or 0.0, 4),
         det_comp=diag["det_comp"], mode_mi=diag["mode_mi"], enemy_half_pct=eh_pct,
         deck_pct=dk_pct, pocket_pct=pk_pct, sentry_model=2773, keep_central_deck=keep_deck,
-        return_normalizer_state=_norm_state_cpu(),
+        return_normalizer_state=_norm_state_cpu(), provenance=metadata, scheduler_state=scheduler.state_dict(), **experiment,
     )
     if not best_ckpt.exists():
         save_ally_mdn_ckpt(
             best_ckpt, model, base_cfg, sig,
             steps=steps, mode_hold_ticks=mode_hold_ticks, ema_reward=round(ema_rew or 0.0, 4),
             det_comp=diag["det_comp"], mode_mi=diag["mode_mi"], sentry_model=2773,
-            keep_central_deck=keep_deck, return_normalizer_state=_norm_state_cpu(),
+            keep_central_deck=keep_deck, return_normalizer_state=_norm_state_cpu(), provenance=metadata, scheduler_state=scheduler.state_dict(), **experiment,
         )
     best_ema_json = None if not math.isfinite(best_ema) else round(best_ema, 4)
     write(out_root / "summary.json", {"wall_s": round(time.monotonic() - t0, 1), "best_ema": best_ema_json, "logs": logs})

@@ -96,6 +96,12 @@ class DecisionArchController:
         unstick_valid_fn=None,
         unstick_in_recovery: bool = False,
         recovery_stall_s: float = 6.0,
+        stall_radius_m: float = 0.28,
+        stall_delay_s: float = 4.5,
+        unstick_escape_m: float = 0.70,
+        unstick_hold_s: float = 2.8,
+        disable_central_lock: bool = False,
+        highland_evade_mode: bool | str = False,
     ):
         flags = ABLATION_GROUPS[group]
         self.group = group
@@ -103,11 +109,21 @@ class DecisionArchController:
         injected_ally = ally_press_ctrl is not None or ally_evade_ctrl is not None
         self.enable_ally_coord = flags.get("enable_ally_coord", False) or injected_ally
         self.disable_legacy_mdn = disable_legacy_mdn
+        self.disable_central_lock = bool(disable_central_lock)
+        if highland_evade_mode not in (False, True, "ambush", "ambush_only"):
+            raise ValueError(f"unsupported highland_evade_mode: {highland_evade_mode!r}")
+        self.highland_evade_mode = highland_evade_mode
         # Preserve historical ablations when all executors are constructed here.
         self._reset_on_handoff = disable_legacy_mdn or injected_ally or incumbent_ctrl is not None
         self.unstick_valid_fn = unstick_valid_fn
         self.unstick_in_recovery = unstick_in_recovery
-        self.recovery_stall_s = recovery_stall_s
+        self.recovery_stall_s = float(recovery_stall_s)
+        if stall_radius_m <= 0 or stall_delay_s <= 0 or unstick_escape_m <= 0 or unstick_hold_s <= 0:
+            raise ValueError("stall_radius_m, stall_delay_s, unstick_escape_m, and unstick_hold_s must be positive")
+        self.stall_radius_m = float(stall_radius_m)
+        self.stall_delay_s = float(stall_delay_s)
+        self.unstick_escape_m = float(unstick_escape_m)
+        self.unstick_hold_s = float(unstick_hold_s)
         self._recovery_guard = False
         self.strict_rusher_guard = flags.get("strict_rusher_guard", False)
         self.unified_guard = flags.get("unified_guard", False)
@@ -285,10 +301,10 @@ class DecisionArchController:
             self._unstick_goal = None
             return goal
 
-        # Active unstick window: hold clean escape point until moved >= 0.65m or window expires
+        # Active unstick window: hold clean escape point until moved >= unstick_escape_m or window expires
         if self._unstick_goal is not None:
             if math.dist(origin, self._unstick_goal) < 0.45 or (
-                self._stall_anchor is not None and math.dist(origin, self._stall_anchor) >= 0.70
+                self._stall_anchor is not None and math.dist(origin, self._stall_anchor) >= self.unstick_escape_m
             ):
                 self._unstick_goal = None
                 self._stall_anchor = origin.copy()
@@ -300,13 +316,13 @@ class DecisionArchController:
                 return self._unstick_goal.copy()
             self._unstick_goal = None
 
-        if self._stall_anchor is None or math.dist(origin, self._stall_anchor) >= 0.28:
+        if self._stall_anchor is None or math.dist(origin, self._stall_anchor) >= self.stall_radius_m:
             self._stall_anchor = origin.copy()
             self._stall_since = now
             self._unstick_attempt = 0
             return goal
 
-        delay = self.recovery_stall_s if recovery else 4.5
+        delay = self.recovery_stall_s if recovery else self.stall_delay_s
         if math.dist(origin, goal) <= 1.4 or self._stall_since is None or now - self._stall_since < delay:
             return goal
 
@@ -314,7 +330,8 @@ class DecisionArchController:
         open_hub = np.array([9.6, 10.4] if float(origin[1]) >= 8.2 else [9.4, 4.2], dtype=np.float64)
         best = None
         rot = (self._unstick_attempt % 4) * (math.pi / 4.0)
-        for radius in (1.5, 2.2, 1.0):
+        radii = (2.4, 3.0, 1.8, 1.2) if self.unstick_escape_m > 1.0 else (1.5, 2.2, 1.0)
+        for radius in radii:
             for k in range(16):
                 ang = rot + k * (2.0 * math.pi / 16.0)
                 cand = np.asarray(origin, dtype=np.float64) + radius * np.array([math.cos(ang), math.sin(ang)])
@@ -336,7 +353,7 @@ class DecisionArchController:
                 break
         if best is not None:
             self._unstick_goal = np.asarray(best[1], dtype=np.float32)
-            self._unstick_until = now + 2.8
+            self._unstick_until = now + self.unstick_hold_s
             self._unstick_attempt += 1
             self.unstick_triggers += 1
             return self._unstick_goal.copy()
@@ -421,6 +438,8 @@ class DecisionArchController:
             unified_guard=self.unified_guard,
             forward_core_mode=self.forward_core_mode,
             include_legacy_mdn=not self.disable_legacy_mdn,
+            include_central_lock=not self.disable_central_lock,
+            highland_evade_mode=self.highland_evade_mode,
         )
         progress = self._compute_active_progress(obs334, origin, env)
         active_task, record = self.arbitrator.step(now, candidates, events=events, active_progress=progress)
